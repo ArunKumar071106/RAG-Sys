@@ -570,6 +570,8 @@ All configuration lives in environment variables (see `.env.example`). The exter
 * CORS is limited to `CORS_ORIGINS`.
 
 ## Deployment on the college server
+**Step-by-step guide for the server administrator: [DEPLOY.md](DEPLOY.md)** (Docker + Qdrant + HTTPS, checks, backups, troubleshooting).
+
 Docker Compose runs three containers: nginx (the chat page, forwarding `/api`), the backend and Qdrant, so the
 knowledge base stays on the college's server. Needs Linux with Docker, 4 GB RAM (8 GB comfortable), 2 CPU cores,
 20 GB disk, and internet access (to crawl aaaenggcoll.ac.in and reach Gemini).
