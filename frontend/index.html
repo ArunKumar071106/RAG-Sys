@@ -23,47 +23,43 @@
   <a class="skip-link absolute -top-12 left-4 z-50 rounded-brand bg-brand px-3.5 py-2 text-white focus:top-2 embed:hidden" href="#chat-message">Skip to the question box</a>
 
   <!-- the official website's header (measured from https://aaaenggcoll.ac.in/) -->
-  <header class="site-header relative z-20 embed:hidden">
-    <p class="m-0 hidden bg-navy px-4 py-2 text-center font-heading text-[1rem] font-semibold tracking-[0.01em] text-white max-nav:block">COUNSELLING CODE : 4680</p>
-    <div class="bg-[image:var(--brand-header-bg)] text-[var(--brand-header-fg)] max-nav:bg-white max-nav:bg-none">
-      <div class="mx-auto w-full max-w-[1240px] px-4 flex min-h-[137px] items-center gap-4 py-[18px] max-nav:min-h-[84px] max-nav:py-2.5">
-        <a class="flex min-w-0 flex-[0_1_auto] items-center gap-3.5 text-inherit no-underline" href="https://aaaenggcoll.ac.in/" aria-label="AAA College of Engineering and Technology - official website home">
-          <img class="block h-[97px] w-auto max-w-full object-contain max-nav:h-auto max-nav:max-h-16 max-nav:w-[min(100%,340px)] max-phone:w-[min(100%,260px)]" src="brand/logo.png" alt="AAA College of Engineering and Technology logo">
-        </a>
-        <div class="ml-auto flex flex-col items-end gap-3 max-nav:hidden">
-          <p class="m-0 font-heading text-[1.25rem] font-semibold tracking-[0.01em] text-white">COUNSELLING CODE : 4680</p>
-        </div>
-      </div>
+  <header class="site-header relative z-20 bg-[image:var(--brand-header-bg)] embed:hidden max-nav:border-b max-nav:border-line max-nav:bg-white max-nav:bg-none">
+    <div class="mx-auto flex min-h-[120px] w-full max-w-[1240px] items-center justify-between gap-4 px-4 py-3.5 max-nav:min-h-0 max-nav:py-3 max-phone:gap-3 max-phone:px-3.5 max-phone:py-2.5">
+      <a class="flex min-w-0 flex-1 items-center text-inherit no-underline" href="https://aaaenggcoll.ac.in/" aria-label="AAA College of Engineering and Technology - official website home">
+        <img class="block h-[88px] w-auto max-w-full object-contain max-nav:h-16 max-phone:h-auto max-phone:max-h-14" src="brand/logo.png" alt="AAA College of Engineering and Technology logo">
+      </a>
+      <p class="m-0 flex shrink-0 flex-col items-center rounded-xl border border-white/30 bg-white/10 px-5 py-2 text-center leading-tight text-white max-nav:border-0 max-nav:bg-navy max-phone:rounded-lg max-phone:px-2.5 max-phone:py-1.5">
+        <span class="text-[0.72rem] font-semibold tracking-[0.08em] text-mist uppercase max-phone:text-[0.55rem] max-phone:tracking-[0.03em]" data-i18n="codeLabel">TNEA Counselling Code</span>
+        <span class="font-heading text-[1.9rem] font-bold leading-none text-gold max-phone:text-[1.2rem]">4680</span>
+      </p>
     </div>
   </header>
 
-  <div class="bg-navy bg-cover bg-center embed:hidden" style="background-image: url('brand/banner.jpg')">
-    <div class="mx-auto w-full max-w-[1240px] px-4 flex min-h-[300px] items-end max-phone:min-h-[180px] max-phone:p-0">
-      <div class="relative z-[2] -mb-[60px] max-w-[502px] bg-[var(--brand-banner-box-bg)] px-[30px] pt-9 pb-[30px] text-on-gold max-phone:mb-0 max-phone:w-full max-phone:max-w-none max-phone:px-4 max-phone:py-5">
-        <h1 class="mt-0 mb-1 text-[clamp(1.6rem,3vw,2rem)] text-inherit [text-transform:var(--brand-banner-transform)]">Arivazhai</h1>
-        <p class="mt-0 mb-2">Ask about admissions, departments, placements and campus life - answered from the official website.</p>
-        <nav aria-label="Breadcrumb">
+  <div class="page-banner bg-navy bg-cover bg-center embed:hidden" style="background-image: url('brand/banner.jpg')">
+    <div class="mx-auto flex min-h-[260px] w-full max-w-[1240px] items-end px-4 max-phone:min-h-0 max-phone:px-0 max-phone:pt-[92px]">
+      <div class="relative z-[2] -mb-[56px] w-full max-w-[520px] bg-[var(--brand-banner-box-bg)] px-8 pt-7 pb-6 text-on-gold shadow-brand max-phone:mb-0 max-phone:max-w-none max-phone:px-4 max-phone:py-3.5 max-phone:shadow-none">
+        <h1 class="m-0 text-[clamp(1.5rem,3vw,2rem)] max-phone:text-[1.4rem] text-inherit [text-transform:var(--brand-banner-transform)]" data-i18n="name">Arivazhai</h1>
+        <p class="mt-1.5 mb-3 leading-normal max-phone:mb-0 max-phone:text-[0.88rem]" data-i18n="tagline">Ask about admissions, departments, placements and campus life - answered from the official website.</p>
+        <nav class="max-phone:hidden" aria-label="Breadcrumb">
           <ol class="breadcrumb m-0 flex list-none flex-wrap gap-1.5 p-0 text-[0.9rem]">
-            <li><a class="font-semibold text-inherit" href="https://aaaenggcoll.ac.in/">Home</a></li>
-            <li aria-current="page">Arivazhai</li>
+            <li><a class="font-semibold text-inherit" href="https://aaaenggcoll.ac.in/" data-i18n="home">Home</a></li>
+            <li aria-current="page" data-i18n="name">Arivazhai</li>
           </ol>
         </nav>
       </div>
     </div>
   </div>
 
-  <main class="page-main mx-auto w-full max-w-[1240px] px-4 pt-[92px] pb-12 max-phone:px-0 max-phone:pt-4 embed:m-0 embed:h-screen embed:max-w-none embed:p-0">
+  <main class="page-main mx-auto w-full max-w-[1240px] px-4 pt-[88px] pb-12 max-phone:px-0 max-phone:pt-4 embed:m-0 embed:h-screen embed:max-w-none embed:p-0">
     <section class="chat flex min-h-[70vh] flex-col border border-line bg-desk shadow-brand max-phone:border-x-0 embed:h-full embed:min-h-0" id="assistant" aria-labelledby="chat-title">
-      <div class="chat__header flex items-center justify-between gap-2.5 border-b-4 border-gold bg-navy px-4 py-3.5 text-white max-phone:py-3 [&_:focus-visible]:outline-gold">
-        <div class="flex min-w-0 items-center gap-3">
-          <span class="profile grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-gold bg-navy-dark" aria-hidden="true" data-robot="head"></span>
-          <div>
-            <h2 id="chat-title" class="m-0 text-[1.3rem] text-white">Arivazhai</h2>
-            <p class="mt-0.5 mb-0 text-[0.85rem] text-field max-phone:hidden" data-i18n="subtitle">Developed by B.Tech AI&amp;DS Students (2024-2028 Batch)</p>
-          </div>
+      <div class="chat__header flex items-center gap-3 border-b-4 border-gold bg-navy px-5 py-3.5 text-white max-phone:gap-2.5 max-phone:px-3.5 max-phone:py-3 [&_:focus-visible]:outline-gold">
+        <span class="profile grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-gold bg-navy-dark max-phone:size-10" aria-hidden="true" data-robot="head"></span>
+        <div class="min-w-0 flex-1">
+          <h2 id="chat-title" class="m-0 text-[1.3rem] leading-tight text-white max-phone:text-[1.1rem]" data-i18n="name">Arivazhai</h2>
+          <p class="mt-1 mb-0 text-[0.82rem] leading-snug text-field max-phone:text-[0.7rem]" data-i18n="subtitle">Developed by B.Tech AI&amp;DS Students (2024-2028 Batch)</p>
         </div>
         <div class="flex shrink-0 items-center gap-2">
-          <button type="button" class="chat__lang grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-white/40 bg-transparent p-0 text-white hover:bg-white/12" data-i18n-attr="aria-label:switchLabel;title:switchLabel" aria-label="Show the chat in Tamil" title="Show the chat in Tamil">
+          <button type="button" class="chat__lang grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl border border-white/40 bg-transparent p-0 text-white hover:bg-white/12 max-phone:size-10" data-i18n-attr="aria-label:switchLabel;title:switchLabel" aria-label="Show the chat in Tamil" title="Show the chat in Tamil">
             <!-- English / Tamil, after the two-card "translate" icon: அ on a filled card, A on an outlined one -->
             <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false">
               <rect x="1" y="1" width="20" height="20" rx="3.5" fill="currentColor"/>
@@ -72,13 +68,16 @@
               <text x="22.5" y="27.4" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor" font-family="Poppins, Arial, sans-serif">A</text>
             </svg>
           </button>
-          <button type="button" class="chat__new min-h-11 shrink-0 cursor-pointer rounded-[10px] border border-white/40 bg-transparent px-4 font-semibold text-white enabled:hover:bg-white/12 disabled:cursor-not-allowed disabled:opacity-55 max-phone:min-h-10 max-phone:px-2.5 max-phone:text-[0.85rem]" disabled data-i18n="newChat">New chat</button>
+          <button type="button" class="chat__new inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-white/40 bg-transparent px-4 font-semibold text-white enabled:hover:bg-white/12 disabled:cursor-not-allowed disabled:opacity-55 max-phone:size-10 max-phone:justify-center max-phone:p-0" disabled data-i18n-attr="title:newChat">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            <span class="max-phone:sr-only" data-i18n="newChat">New chat</span>
+          </button>
         </div>
       </div>
 
       <div class="chat__log relative flex max-h-[68vh] flex-1 flex-col gap-[18px] overflow-y-auto p-[22px] max-phone:max-h-none max-phone:px-4 max-phone:py-3.5 embed:max-h-none" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation">
         <div class="message--assistant flex flex-col items-start gap-1.5">
-          <span class="inline-flex items-center gap-2 text-[0.72rem] font-extrabold tracking-[0.04em] text-gold-text uppercase" aria-hidden="true"><span class="profile grid size-[26px] shrink-0 place-items-center overflow-hidden rounded-full border-[1.5px] border-gold bg-navy-dark" data-robot="head"></span>Arivazhai</span>
+          <span class="inline-flex items-center gap-2 text-[0.72rem] font-extrabold tracking-[0.04em] text-gold-text uppercase" aria-hidden="true"><span class="profile grid size-[26px] shrink-0 place-items-center overflow-hidden rounded-full border-[1.5px] border-gold bg-navy-dark" data-robot="head"></span><span data-i18n="name">Arivazhai</span></span>
           <div class="bubble w-[min(880px,100%)] max-w-[min(780px,100%)] min-w-0 rounded-[4px_16px_16px_16px] border border-line bg-white px-4 py-3 wrap-anywhere">
             <p data-i18n="welcome">Vanakkam! I'm Arivazhai, the AAACET admission assistant. Ask me about eligibility, TNEA counselling, courses, fees,
               scholarships, hostel or placements. I answer from the official website and link every source.</p>

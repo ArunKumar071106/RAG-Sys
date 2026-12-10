@@ -168,7 +168,7 @@
   function sender() {
     const profile = el("span", { class: C.profileSmall, "data-robot": "head" });
     robot.drawProfiles(el("div", null, [profile]));
-    return el("span", { class: C.sender, "aria-hidden": "true" }, [profile, "Arivazhai"]);
+    return el("span", { class: C.sender, "aria-hidden": "true" }, [profile, el("span", { "data-i18n": "name", text: t("name") })]);
   }
 
   /** Clickable questions: the welcome's "Try asking" and the "You can also ask" under an answer. */

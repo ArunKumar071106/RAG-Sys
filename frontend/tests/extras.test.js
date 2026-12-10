@@ -123,7 +123,8 @@ describe("Tamil", () => {
     expect(lang.querySelector("svg")).not.toBeNull(); // still there after the words change
     expect($$("#welcome-suggestions .chip")[3].textContent).toBe("ஆன்லைனில் சேர்க்கைக்கு எப்படி விண்ணப்பிப்பது?");
     expect(field().getAttribute("placeholder")).toContain("கேளுங்கள்");
-    expect($(".chat__new").textContent).toBe("புதிய உரையாடல்");
+    expect($(".chat__new").textContent.trim()).toBe("புதிய உரையாடல்");
+    expect($("#chat-title").textContent).toBe("அறிவழை");
     expect(window.localStorage.getItem("arivazhai-lang")).toBe("ta");
 
     $$("#welcome-suggestions .chip")[3].click(); // asked in Tamil: the AI model answers in Tamil
