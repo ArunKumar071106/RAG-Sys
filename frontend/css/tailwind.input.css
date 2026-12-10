@@ -124,6 +124,11 @@
 }
 
 @layer components {
+  /* the waiting text fades in at each step ("Searching…", "Writing your answer…", "Almost done…") */
+  .wait-step { animation: wait-step 0.35s ease-out; }
+  @keyframes wait-step { from { opacity: 0; transform: translateY(3px); } }
+  @media (prefers-reduced-motion: reduce) { .wait-step { animation: none; } }
+
   /* the robot's moment is on screen only while js/robot.js marks it is-shown */
   .moment:not(.is-shown) { display: none; }
 

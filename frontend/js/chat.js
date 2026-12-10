@@ -42,6 +42,7 @@
     noAnswer: "border-y-line border-r-line border-l-4 border-l-gold bg-white",
     errorBubble: "border-danger bg-danger-bg",
     loadingBubble: "flex flex-[0_1_auto] items-center gap-2.5",
+    waitText: "wait-step",
     dots: "inline-flex gap-1 [&>span]:size-[7px] [&>span]:animate-dot [&>span]:rounded-full [&>span]:bg-brand [&>span:nth-child(2)]:[animation-delay:0.2s] [&>span:nth-child(3)]:[animation-delay:0.4s] motion-reduce:[&>span]:animate-none motion-reduce:[&>span]:opacity-70",
     muted: "text-[0.9rem] text-muted",
     suggestions: "suggestions mt-3.5",
@@ -444,14 +445,34 @@
     ]);
   }
 
+  /** What the wait shows, and from how many seconds: the steps an answer really goes through. */
+  const WAIT_STEPS = [
+    [0, "wait1"], // searching the official website
+    [2.5, "wait2"], // reading the best pages
+    [6, "wait3"], // writing your answer
+    [14, "wait4"], // almost done
+    [30, "wait5"], // still working, thanks for waiting
+  ];
+
   function renderLoading() {
-    return el("div", { class: C.assistantMessage, role: "status", "aria-live": "polite" }, [
+    const text = el("span", { class: C.muted + " " + C.waitText, text: t(WAIT_STEPS[0][1]) });
+    const node = el("div", { class: C.assistantMessage, role: "status", "aria-live": "polite" }, [
       sender(),
       el("div", { class: C.bubble + " " + C.plain + " " + C.loadingBubble }, [
         el("span", { class: C.dots, "aria-hidden": "true" }, [el("span"), el("span"), el("span")]),
-        el("span", { class: C.muted, text: t("searching") }),
+        text,
       ]),
     ]);
+    const timers = WAIT_STEPS.slice(1).map(([seconds, key]) =>
+      setTimeout(() => {
+        text.textContent = t(key);
+        text.classList.remove("wait-step");
+        void text.offsetWidth; // restart the fade-in
+        text.classList.add("wait-step");
+      }, seconds * 1000),
+    );
+    node.stopWaiting = () => timers.forEach(clearTimeout);
+    return node;
   }
 
   // ------------------------------------------------------------------ the question box
@@ -710,6 +731,7 @@
         loadingNode = renderLoading();
         log.appendChild(loadingNode);
       } else if (!value && loadingNode) {
+        loadingNode.stopWaiting();
         loadingNode.remove();
         loadingNode = null;
       }

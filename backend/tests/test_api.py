@@ -504,3 +504,4 @@ def test_page_policy_allows_the_google_fonts(client):
     csp = client.get("/").headers["content-security-policy"]
     assert "https://fonts.googleapis.com" in csp.split("style-src")[1].split(";")[0]
     assert "https://fonts.gstatic.com" in csp.split("font-src")[1].split(";")[0]
+    assert "https://maps.google.com" in csp.split("frame-src")[1].split(";")[0]  # the map in the help panel

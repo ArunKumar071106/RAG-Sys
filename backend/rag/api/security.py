@@ -240,6 +240,7 @@ def content_security_policy(frame_ancestors: str, image_hosts: list[str], connec
         "connect-src 'self' " + " ".join(connect),
         "font-src 'self' data: https://fonts.gstatic.com",
         "media-src 'self'",
+        "frame-src https://maps.google.com https://www.google.com",  # the "How to reach us" map
         "object-src 'none'",
         "base-uri 'none'",
         "form-action 'self'",
