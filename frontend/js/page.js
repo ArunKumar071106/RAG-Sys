@@ -75,7 +75,7 @@
     set();
   }
 
-  /** Phones: the menu button slides out the help panel (who is chatting, admission help, map, college pages). */
+  /** The menu button in the chat bar slides out the help panel (who is chatting, admission help, map; on phones also the college pages). */
   function setupDrawer() {
     const button = document.querySelector(".chat__menu");
     const panel = document.getElementById("help-panel");

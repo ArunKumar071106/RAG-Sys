@@ -203,19 +203,13 @@ test("down arrow shows the chat is below and takes you there", async ({ page }, 
   await expect(arrow).toBeHidden();
 });
 
-test("admission help and the college map: beside the chat on desktop, below it on smaller screens", async ({ page }, info) => {
+test("admission help and the college map: the menu button opens them on every screen size", async ({ page }) => {
   await page.goto("/");
   await momentGone(page);
-  // phones: the panel is the menu button, hidden (also from screen readers) until opened
-  if (info.project.name === "mobile") await page.getByRole("button", { name: "Menu" }).click();
   const panel = page.getByRole("complementary", { name: "Admission help" });
+  await expect(panel).toBeHidden(); // closed until the menu button opens it (also hidden from screen readers)
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await expect(panel).toBeVisible();
-  if (info.project.name !== "mobile") {
-    const chat = await page.locator("#assistant").boundingBox();
-    const box = await panel.boundingBox();
-    if (info.project.name === "desktop") expect(box.x).toBeGreaterThan(chat.x + chat.width - 1);
-    else expect(box.y).toBeGreaterThan(chat.y + chat.height - 1);
-  }
   const map = panel.locator("iframe");
   await expect(map).toHaveAttribute("title", /AAA College of Engineering and Technology/);
   const apply = await panel.getByRole("link", { name: "Apply for admission" }).boundingBox();

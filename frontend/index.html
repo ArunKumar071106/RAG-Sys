@@ -183,11 +183,11 @@
   </div>
 
   <main class="page-main mx-auto w-full max-w-[1240px] px-4 pt-[92px] pb-12 max-phone:p-0 embed:m-0 embed:h-screen embed:max-w-none embed:p-0">
-    <div class="chat-layout grid grid-cols-[minmax(0,1fr)] items-start gap-6 desk:grid-cols-[minmax(0,1fr)_300px] embed:block embed:h-full">
+    <div class="chat-layout grid grid-cols-[minmax(0,1fr)] items-start gap-6 embed:block embed:h-full">
     <section class="chat is-signed-out flex min-h-[70vh] flex-col overflow-clip rounded-2xl border border-line bg-white shadow-brand max-phone:fixed max-phone:inset-x-0 max-phone:top-0 max-phone:z-[40] max-phone:h-[var(--app-height,100dvh)] max-phone:min-h-0 max-phone:rounded-none max-phone:border-0 max-phone:shadow-none embed:h-full embed:min-h-0 embed:rounded-none embed:border-0" id="assistant" aria-labelledby="chat-title">
       <!-- the top bar: on phones the whole screen is the chat, like a chat app; the menu button holds the rest -->
       <div class="chat__header sticky top-0 z-[6] flex items-center gap-2 border-b-[3px] border-gold bg-navy px-3 py-2.5 text-white max-phone:pt-[max(10px,env(safe-area-inset-top))] desk:px-5 [&_:focus-visible]:outline-gold">
-        <button type="button" class="chat__menu hidden size-10 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-white hover:bg-white/12 max-phone:grid embed:!hidden" aria-expanded="false" aria-controls="help-panel" data-i18n-attr="aria-label:menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button>
+        <button type="button" class="chat__menu grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-white hover:bg-white/12 embed:!hidden" aria-expanded="false" aria-controls="help-panel" data-i18n-attr="aria-label:menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button>
         <div class="flex min-w-0 flex-1 items-center gap-2.5">
           <span class="profile grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-gold bg-navy-dark desk:size-11" aria-hidden="true" data-robot="head"></span>
           <div class="min-w-0">
@@ -280,11 +280,11 @@
       </dialog>
     </section>
 
-    <!-- what parents need most: beside the chat on desktop (always in reach), below it on smaller screens -->
-    <div class="drawer-backdrop fixed inset-0 z-[45] hidden bg-navy-dark/55 max-phone:[.drawer-open_&]:block" aria-hidden="true"></div>
-    <aside id="help-panel" class="help-panel flex flex-col gap-4 desk:sticky desk:top-6 max-desk:px-4 embed:hidden max-phone:invisible max-phone:fixed max-phone:inset-y-0 max-phone:left-0 max-phone:z-[50] max-phone:w-[min(86vw,340px)] max-phone:-translate-x-full max-phone:overflow-y-auto max-phone:bg-desk max-phone:px-4 max-phone:pt-[max(16px,env(safe-area-inset-top))] max-phone:pb-[max(16px,env(safe-area-inset-bottom))] max-phone:shadow-[8px_0_30px_rgba(13,27,61,0.3)] max-phone:transition-[translate,visibility] max-phone:duration-200 motion-reduce:transition-none max-phone:[.drawer-open_&]:visible max-phone:[.drawer-open_&]:translate-x-0" aria-labelledby="help-title">
+    <!-- what parents need most: the menu button in the chat bar opens it, on every screen size -->
+    <div class="drawer-backdrop fixed inset-0 z-[45] hidden bg-navy-dark/55 [.drawer-open_&]:block" aria-hidden="true"></div>
+    <aside id="help-panel" class="help-panel invisible fixed inset-y-0 left-0 z-[50] flex w-[min(86vw,360px)] -translate-x-full flex-col gap-4 overflow-y-auto bg-desk px-4 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] shadow-[8px_0_30px_rgba(13,27,61,0.3)] transition-[translate,visibility] duration-200 motion-reduce:transition-none [.drawer-open_&]:visible [.drawer-open_&]:translate-x-0 embed:hidden" aria-labelledby="help-title">
       <!-- phones only: who is chatting, and closing the menu -->
-      <div class="hidden items-center gap-3 max-phone:flex">
+      <div class="flex items-center gap-3">
         <span class="profile grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-gold bg-navy-dark" aria-hidden="true" data-robot="head"></span>
         <div class="min-w-0 flex-1">
           <p class="m-0 font-heading text-[1.1rem] font-semibold text-navy">Arivazhai</p>
@@ -292,7 +292,7 @@
         </div>
         <button type="button" class="drawer__close grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-navy hover:bg-subtle" data-i18n-attr="aria-label:closeMenu" aria-label="Close menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
       </div>
-      <button type="button" class="drawer__signout hidden min-h-10 cursor-pointer items-center gap-2 self-start rounded-full border border-field bg-white px-3.5 text-[0.85rem] font-semibold text-navy max-phone:[.has-user_&]:inline-flex" data-i18n="signOut">Not you?</button>
+      <button type="button" class="drawer__signout hidden min-h-10 cursor-pointer items-center gap-2 self-start rounded-full border border-field bg-white px-3.5 text-[0.85rem] font-semibold text-navy [.has-user_&]:inline-flex" data-i18n="signOut">Not you?</button>
       <div class="rounded-[24px] bg-navy p-3 text-white">
         <div class="rounded-[16px] border border-white/70 px-5 py-5 text-center">
           <h2 id="help-title" class="m-0 text-[1.25rem] text-white" data-i18n="helpTitle">Admission help</h2>
