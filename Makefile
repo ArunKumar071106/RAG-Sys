@@ -23,6 +23,10 @@ test-backend:
 test-frontend:
 	cd frontend && npx vitest run
 
+audit:              ## known vulnerabilities in the pinned Python and npm dependencies
+	$(PY) -m pip install -q pip-audit && $(PY) -m pip_audit -r backend/requirements.txt
+	cd frontend && npm audit --omit=dev
+
 e2e:                ## Playwright UI tests against the real API on the fictional demo data
 	cd frontend && PLAYWRIGHT_CHROMIUM_PATH=$(CHROMIUM) npx playwright test
 

@@ -1,5 +1,5 @@
 /*
- * The chat's words in English and Tamil. The "தமிழ் / English" button in the chat header switches
+ * The chat's words in English and Tamil. The language button (அ/A icon) in the chat header switches
  * them (remembered in this browser). Answers follow the language of the question: with the AI
  * model, a question in Tamil is answered in Tamil. The college's header, menu and footer stay as
  * the official website writes them.
@@ -14,9 +14,22 @@
 
   const STRINGS = {
     en: {
-      switchTo: "தமிழ்",
+      name: "Arivazhai",
+      pageTitle: "Arivazhai | AAA College of Engineering and Technology",
+      tagline: "Ask about admissions, departments, placements and campus life - answered from the official website.",
+      home: "Home",
+      codeLabel: "TNEA Counselling Code",
+      helpTitle: "Admission help",
+      call: "Call the admission office",
+      tollFree: "(toll-free)",
+      email: "Email",
+      prospectus: "College prospectus (PDF)",
+      applyOnline: "Apply for admission",
+      mapTitle: "How to reach us",
+      mapOpen: "Open in Google Maps",
+      mapLabel: "Map: AAA College of Engineering and Technology, Amathur, Sivakasi",
       switchLabel: "Show the chat in Tamil",
-      subtitle: "AAACET admission help desk · answers from the official website",
+      subtitle: "Developed by B.Tech AI&DS Students (2024-2028 Batch)",
       newChat: "New chat",
       welcome:
         "Vanakkam! I'm Arivazhai, the AAACET admission assistant. Ask me about eligibility, TNEA counselling, courses, fees, " +
@@ -39,7 +52,11 @@
       listening: "Listening… speak now",
       micDenied: "Microphone access was blocked. Allow it in the browser's address bar to ask by voice.",
       micFailed: "Could not hear that. Please try again or type your question.",
-      searching: "Searching the official website…",
+      wait1: "Searching the official website…",
+      wait2: "Reading the best pages for you…",
+      wait3: "Writing your answer…",
+      wait4: "Almost done…",
+      wait5: "Still working on it, thanks for waiting…",
       sources: "Sources from the official website",
       related: "These official pages may be related",
       images: "Images from the official website",
@@ -92,12 +109,25 @@
       m_unsure_text: phone ? "Call the admission office: " + phone : "The admission office can help you directly.",
     },
     ta: {
-      switchTo: "English",
+      name: "அறிவழை",
+      pageTitle: "அறிவழை | AAA College of Engineering and Technology",
+      tagline: "சேர்க்கை, துறைகள், வேலைவாய்ப்பு, வளாக வாழ்க்கை பற்றிக் கேளுங்கள் - அதிகாரப்பூர்வ இணையதளத்திலிருந்து பதில்கள்.",
+      home: "முகப்பு",
+      codeLabel: "TNEA கலந்தாய்வு குறியீடு",
+      helpTitle: "சேர்க்கை உதவி",
+      call: "சேர்க்கை அலுவலகத்தை அழைக்க",
+      tollFree: "(கட்டணமில்லா எண்)",
+      email: "மின்னஞ்சல்",
+      prospectus: "கல்லூரி விவரக் கையேடு (PDF)",
+      applyOnline: "சேர்க்கைக்கு விண்ணப்பிக்க",
+      mapTitle: "எங்களை அடையும் வழி",
+      mapOpen: "Google Maps-இல் திற",
+      mapLabel: "வரைபடம்: AAA பொறியியல் மற்றும் தொழில்நுட்பக் கல்லூரி, அமத்தூர், சிவகாசி",
       switchLabel: "Show the chat in English",
-      subtitle: "AAACET சேர்க்கை உதவி மையம் · அதிகாரப்பூர்வ இணையதளத்திலிருந்து பதில்கள்",
+      subtitle: "B.Tech AI&DS மாணவர்களால் உருவாக்கப்பட்டது (2024-2028 தொகுதி)",
       newChat: "புதிய உரையாடல்",
       welcome:
-        "வணக்கம்! நான் Arivazhai, AAACET சேர்க்கை உதவியாளர். தகுதி, TNEA கலந்தாய்வு, படிப்புகள், கட்டணம், உதவித்தொகை, " +
+        "வணக்கம்! நான் அறிவழை, AAACET சேர்க்கை உதவியாளர். தகுதி, TNEA கலந்தாய்வு, படிப்புகள், கட்டணம், உதவித்தொகை, " +
         "விடுதி அல்லது வேலைவாய்ப்பு பற்றி என்னிடம் கேளுங்கள். அதிகாரப்பூர்வ இணையதளத்திலிருந்து பதில் தருவேன், ஒவ்வொரு " +
         "தகவலுக்கும் இணைப்பும் தருவேன்.",
       tryAsking: "இவற்றைக் கேட்டுப் பாருங்கள்",
@@ -118,7 +148,11 @@
       listening: "கேட்கிறது… இப்போது பேசுங்கள்",
       micDenied: "மைக்ரோஃபோன் அனுமதி தடுக்கப்பட்டுள்ளது. குரலில் கேட்க, உலாவியின் முகவரிப் பட்டியில் அனுமதியுங்கள்.",
       micFailed: "சரியாகக் கேட்கவில்லை. மீண்டும் முயற்சிக்கவும் அல்லது கேள்வியைத் தட்டச்சு செய்யவும்.",
-      searching: "அதிகாரப்பூர்வ இணையதளத்தில் தேடுகிறது…",
+      wait1: "அதிகாரப்பூர்வ இணையதளத்தில் தேடுகிறது…",
+      wait2: "உங்களுக்கான சிறந்த பக்கங்களைப் படிக்கிறது…",
+      wait3: "உங்கள் பதிலைத் தயாரிக்கிறது…",
+      wait4: "கிட்டத்தட்ட முடிந்தது…",
+      wait5: "இன்னும் சிறிது நேரம், பொறுமைக்கு நன்றி…",
       sources: "அதிகாரப்பூர்வ இணையதள ஆதாரங்கள்",
       related: "தொடர்புடைய அதிகாரப்பூர்வ பக்கங்கள்",
       images: "அதிகாரப்பூர்வ இணையதளப் படங்கள்",
@@ -148,7 +182,7 @@
       err_starting: "உதவியாளர் இன்னும் தயாராகிறது. ஒரு நிமிடம் கழித்து முயற்சிக்கவும்.",
       err_unavailable: "உதவியாளர் தற்காலிகமாகக் கிடைக்கவில்லை. பிறகு முயற்சிக்கவும்.",
       err_server: "எங்கள் பக்கத்தில் ஏதோ தவறு நடந்தது. மீண்டும் முயற்சிக்கவும்.",
-      m_greet_title: "வணக்கம்! நான் Arivazhai",
+      m_greet_title: "வணக்கம்! நான் அறிவழை",
       m_greet_text: "AAACET சேர்க்கைக்கான உங்கள் வழிகாட்டி. எதையும் கேளுங்கள்.",
       m_load_title: "தயாராகிறது…",
       m_load_text: "அதிகாரப்பூர்வ AAACET இணையதளத் தகவல்களை ஏற்றுகிறது.",
@@ -190,6 +224,7 @@
     const scope = root || document;
     scope.querySelectorAll("[data-i18n]").forEach((node) => {
       node.textContent = t(node.getAttribute("data-i18n"));
+      if (!node.closest("#assistant")) node.setAttribute("lang", lang); // the chat section carries its own
     });
     scope.querySelectorAll("[data-i18n-attr]").forEach((node) => {
       node.getAttribute("data-i18n-attr").split(";").forEach((pair) => {
@@ -199,6 +234,7 @@
     });
     const chat = document.getElementById("assistant");
     if (chat) chat.setAttribute("lang", lang === "ta" ? "ta" : "en");
+    if (!root) document.title = t("pageTitle");
   }
 
   function set(next) {

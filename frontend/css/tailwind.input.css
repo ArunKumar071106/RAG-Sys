@@ -2,7 +2,7 @@
  * Arivazhai's styles, written with Tailwind CSS (v4). Most of the page is styled by Tailwind classes
  * in index.html and js/*.js; this file holds the theme (the official website's colours and fonts,
  * measured into brand.css) and the few pieces classes cannot express: answer text made from
- * Markdown, the menu icons and the animations.
+ * Markdown and the animations.
  *
  * The page loads css/tailwind.css, built from this file. After changing classes or this file, run
  *   sh scripts/build_css.sh            (Linux / macOS)     scripts\build_css.cmd   (Windows)
@@ -61,7 +61,7 @@
 }
 
 @theme {
-  /* the website's own break points: the menu folds at 1024px, the phone layout starts at 760px */
+  /* the website's own break points: the tablet layout starts at 1024px, the phone layout at 760px */
   --breakpoint-nav: 64.0625rem; /* max-nav: = up to 1024px */
   --breakpoint-phone: 47.5625rem; /* max-phone: = up to 760px */
 
@@ -96,8 +96,6 @@
 
 /* ?embed=1 (an iframe on the official website): embed:hidden etc. */
 @custom-variant embed (&:where(.is-embed *));
-/* a desktop with a mouse: the menu's sub-menus open on hover */
-@custom-variant pointer-wide (@media (hover: hover) and (min-width: 1025px));
 
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
@@ -126,25 +124,10 @@
 }
 
 @layer components {
-  /* the main menu's top-level links and buttons */
-  .nav-link {
-    @apply flex cursor-pointer items-center gap-2 border-0 bg-transparent px-[clamp(8px,0.9vw,15px)] py-[19px] font-heading leading-[1.2] text-[var(--brand-nav-fg)] no-underline;
-    @apply text-[length:var(--brand-nav-font-size)] font-[var(--brand-nav-font-weight)] [text-transform:var(--brand-nav-transform)];
-    @apply hover:bg-nav-hover aria-[current=page]:bg-nav-hover focus-visible:-outline-offset-3 focus-visible:outline-white;
-    @apply max-nav:w-full max-nav:justify-between max-nav:border-t max-nav:border-white/15 max-nav:px-4 max-nav:py-3.5;
-  }
-
-  /* the hamburger's three bars and the sub-menu's plus / minus */
-  .menu-bars, .menu-bars::before, .menu-bars::after {
-    @apply relative mx-auto block h-0.5 w-5 bg-ink content-[''];
-  }
-  .menu-bars::before { @apply absolute -top-1.5; }
-  .menu-bars::after { @apply absolute top-1.5; }
-  .plus-icon { @apply relative size-2.5; }
-  .plus-icon::before, .plus-icon::after { @apply absolute bg-current opacity-75 content-['']; }
-  .plus-icon::before { @apply inset-x-0 top-1 h-[1.5px]; }
-  .plus-icon::after { @apply inset-y-0 left-1 w-[1.5px]; }
-  .is-open .plus-icon::after { @apply hidden; }
+  /* the waiting text fades in at each step ("Searching…", "Writing your answer…", "Almost done…") */
+  .wait-step { animation: wait-step 0.35s ease-out; }
+  @keyframes wait-step { from { opacity: 0; transform: translateY(3px); } }
+  @media (prefers-reduced-motion: reduce) { .wait-step { animation: none; } }
 
   /* the robot's moment is on screen only while js/robot.js marks it is-shown */
   .moment:not(.is-shown) { display: none; }

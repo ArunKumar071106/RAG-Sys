@@ -116,17 +116,6 @@ test("keyboard only: suggestion chip and new chat", async ({ page }) => {
   await expect(page.getByLabel("Ask a question about AAACET")).toBeFocused();
 });
 
-test("mobile menu", async ({ page }, info) => {
-  test.skip(info.project.name !== "mobile", "menu toggle only on small screens");
-  await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav).toBeHidden();
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(nav.getByRole("link", { name: "Arivazhai" })).toBeVisible();
-  await momentGone(page);
-  await page.screenshot({ path: join(SHOTS, "mobile-menu.png") });
-});
-
 test("embed mode renders only the chat panel", async ({ page }) => {
   await page.goto("/?embed=1");
   await expect(page.getByLabel("Ask a question about AAACET")).toBeVisible();
@@ -155,9 +144,13 @@ test("down arrow shows the chat is below and takes you there", async ({ page }, 
   await page.goto("/");
   await momentGone(page);
   const arrow = page.getByRole("button", { name: "Go to the chat below" });
-  if (info.project.name === "mobile") {
-    // on phones the question box sticks to the bottom of the screen, so it is already in sight
-    await expect(page.getByLabel("Ask a question about AAACET")).toBeInViewport();
+  const box = page.getByLabel("Ask a question about AAACET");
+  // the arrow shows only while the question area (.chat__footer) is wholly below the screen
+  const inSight = await page.locator(".chat__footer").evaluate((el) => el.getBoundingClientRect().top < window.innerHeight);
+  if (info.project.name === "mobile" || inSight) {
+    // on phones the question box sticks to the bottom of the screen, and on a tall tablet the compact
+    // header leaves it in sight: no arrow needed
+    await expect(box).toBeInViewport({ ratio: 0.01 });
     await expect(arrow).toBeHidden();
     return;
   }

@@ -22,6 +22,8 @@ services:
       DATA_DIR: /data
       QDRANT_URL: http://qdrant:6333
       CORS_ORIGINS: http://localhost:8080
+      # nginx (on the compose network) passes the visitor's address in X-Forwarded-For
+      TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
       HF_HOME: /data/hf-cache
     volumes:
       - rag_data:/data

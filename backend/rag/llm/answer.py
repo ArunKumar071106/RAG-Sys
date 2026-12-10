@@ -55,6 +55,7 @@ ANSWER_BUDGET_SECONDS = 80.0  # a whole answer, under the browser's 90 s (chatTi
 class ChatTurn(BaseModel):
     role: Literal["user", "assistant"]
     content: str
+    signature: str = Field(default="", max_length=128)  # an assistant turn: the signature its answer came with
 
     @field_validator("content")
     @classmethod
@@ -104,6 +105,8 @@ class ChatResult(BaseModel):
     translatable: bool = False
     # Full questions to offer next, about the same department or related topics.
     follow_ups: list[str] = Field(default_factory=list)
+    # Sent back with this answer in the next question's history: proves the server wrote it.
+    signature: str = ""
 
 
 def _snippet(text: str, limit: int = 240) -> str:

@@ -192,12 +192,24 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 30
     max_question_chars: int = 1000
     max_request_bytes: int = 256 * 1024  # a page loaded before history trimming sends whole earlier answers
+    # proxies whose X-Forwarded-For names the real visitor (IPs or CIDR ranges); "*" when the API is reachable only
+    # through its proxy (Hugging Face Spaces). Without this every visitor behind a proxy shares one rate limit.
+    trusted_proxies: CsvList = ["127.0.0.1", "::1"]
+    # server-wide cap on questions and translations that may reach the paid AI service (0: no cap)
+    llm_calls_per_minute_global: int = 120
+    llm_calls_per_day_global: int = 5000
+    translate_max_chars: int = 6000
+    feedback_max_bytes: int = 20 * 1024 * 1024  # per feedback file; further entries are dropped (disk safety)
+    # signs answers so a visitor cannot fake earlier assistant turns; set (32+ characters) to keep conversations
+    # going across restarts, otherwise a random key is used
+    history_signing_key: str = ""
+    expose_status: bool = False  # /api/status (pipeline internals) without the admin token
     log_level: str = "INFO"
     auto_index_on_startup: bool = True  # build the index at API start when only processed chunks exist
 
     @field_validator(
         "crawl_start_urls", "crawl_allowed_domains", "image_allowed_domains", "cors_origins", "departments",
-        "report_email_to", mode="before"
+        "report_email_to", "trusted_proxies", mode="before"
     )
     @classmethod
     def _split_csv(cls, value: object) -> object:

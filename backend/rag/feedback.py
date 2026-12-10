@@ -45,15 +45,23 @@ def _now() -> datetime:
 class FeedbackLog:
     """Append-only JSON-lines files: unanswered.jsonl and ratings.jsonl."""
 
-    def __init__(self, folder: Path):
+    def __init__(self, folder: Path, max_bytes: int = 20 * 1024 * 1024):
         self.folder = Path(folder)
+        self.max_bytes = max_bytes  # per file: a flood of feedback must not fill the disk (0: no cap)
         self._lock = threading.Lock()
+        self._full_warned: set[str] = set()
 
     def _append(self, name: str, entry: dict) -> None:
         try:
             with self._lock:
                 self.folder.mkdir(parents=True, exist_ok=True)
-                with open(self.folder / name, "a", encoding="utf-8") as fh:
+                path = self.folder / name
+                if self.max_bytes > 0 and path.exists() and path.stat().st_size >= self.max_bytes:
+                    if name not in self._full_warned:
+                        self._full_warned.add(name)
+                        log.warning("Feedback file %s reached %d bytes: new entries are not saved", name, self.max_bytes)
+                    return
+                with open(path, "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
         except OSError as exc:  # a full or read-only disk must never break an answer
             log.warning("Could not save feedback: %s", exc)

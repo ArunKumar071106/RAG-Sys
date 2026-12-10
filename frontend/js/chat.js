@@ -42,6 +42,7 @@
     noAnswer: "border-y-line border-r-line border-l-4 border-l-gold bg-white",
     errorBubble: "border-danger bg-danger-bg",
     loadingBubble: "flex flex-[0_1_auto] items-center gap-2.5",
+    waitText: "wait-step",
     dots: "inline-flex gap-1 [&>span]:size-[7px] [&>span]:animate-dot [&>span]:rounded-full [&>span]:bg-brand [&>span:nth-child(2)]:[animation-delay:0.2s] [&>span:nth-child(3)]:[animation-delay:0.4s] motion-reduce:[&>span]:animate-none motion-reduce:[&>span]:opacity-70",
     muted: "text-[0.9rem] text-muted",
     suggestions: "suggestions mt-3.5",
@@ -128,11 +129,19 @@
   let counter = 0;
   const nextId = () => "m" + Date.now().toString(36) + (counter++).toString(36);
 
-  /** The conversation sent with a question: successful turns only, most recent last. */
+  /**
+   * The conversation sent with a question: successful turns only, most recent last. Each answer goes back
+   * with the signature the server gave it (the server ignores answers it did not write). Cut by characters
+   * as the server counts them (code points), so the signed text matches.
+   */
   function historyFrom(messages) {
     return messages
       .filter((m) => !m.error && m.content.trim())
-      .map((m) => ({ role: m.role, content: m.content.slice(0, HISTORY_TURN_CHARS) }))
+      .map((m) => {
+        const turn = { role: m.role, content: Array.from(m.content).slice(0, HISTORY_TURN_CHARS).join("") };
+        if (m.role === "assistant" && m.result && m.result.signature) turn.signature = m.result.signature;
+        return turn;
+      })
       .slice(-HISTORY_LIMIT);
   }
 
@@ -160,7 +169,7 @@
   function sender() {
     const profile = el("span", { class: C.profileSmall, "data-robot": "head" });
     robot.drawProfiles(el("div", null, [profile]));
-    return el("span", { class: C.sender, "aria-hidden": "true" }, [profile, "Arivazhai"]);
+    return el("span", { class: C.sender, "aria-hidden": "true" }, [profile, el("span", { "data-i18n": "name", text: t("name") })]);
   }
 
   /** Clickable questions: the welcome's "Try asking" and the "You can also ask" under an answer. */
@@ -436,14 +445,34 @@
     ]);
   }
 
+  /** What the wait shows, and from how many seconds: the steps an answer really goes through. */
+  const WAIT_STEPS = [
+    [0, "wait1"], // searching the official website
+    [2.5, "wait2"], // reading the best pages
+    [6, "wait3"], // writing your answer
+    [14, "wait4"], // almost done
+    [30, "wait5"], // still working, thanks for waiting
+  ];
+
   function renderLoading() {
-    return el("div", { class: C.assistantMessage, role: "status", "aria-live": "polite" }, [
+    const text = el("span", { class: C.muted + " " + C.waitText, text: t(WAIT_STEPS[0][1]) });
+    const node = el("div", { class: C.assistantMessage, role: "status", "aria-live": "polite" }, [
       sender(),
       el("div", { class: C.bubble + " " + C.plain + " " + C.loadingBubble }, [
         el("span", { class: C.dots, "aria-hidden": "true" }, [el("span"), el("span"), el("span")]),
-        el("span", { class: C.muted, text: t("searching") }),
+        text,
       ]),
     ]);
+    const timers = WAIT_STEPS.slice(1).map(([seconds, key]) =>
+      setTimeout(() => {
+        text.textContent = t(key);
+        text.classList.remove("wait-step");
+        void text.offsetWidth; // restart the fade-in
+        text.classList.add("wait-step");
+      }, seconds * 1000),
+    );
+    node.stopWaiting = () => timers.forEach(clearTimeout);
+    return node;
   }
 
   // ------------------------------------------------------------------ the question box
@@ -650,7 +679,7 @@
   }
 
   // ------------------------------------------------------------------ the chat
-  /** Event the "Chat below" arrow and the Arivazhai menu link send: the chat scrolls into view and takes focus. */
+  /** Event the "Chat below" arrow sends: the chat scrolls into view and takes focus. */
   const START_CHAT_EVENT = "arivazhai:start-chat";
 
   function startChat() {
@@ -702,6 +731,7 @@
         loadingNode = renderLoading();
         log.appendChild(loadingNode);
       } else if (!value && loadingNode) {
+        loadingNode.stopWaiting();
         loadingNode.remove();
         loadingNode = null;
       }

@@ -27,6 +27,7 @@ USER user
 ENV DATA_DIR=/data \
     FRONTEND_DIR=/app/frontend \
     EMBEDDING_PROVIDER=fastembed \
+    TRUSTED_PROXIES=* \
     PYTHONUNBUFFERED=1
 EXPOSE 7860
 CMD ["uvicorn", "rag.api.app:app", "--host", "0.0.0.0", "--port", "7860", "--proxy-headers"]

@@ -1,6 +1,6 @@
 """Deploy Arivazhai (the backend and its chat page) to a Hugging Face Space (Docker), using the vectors in Qdrant Cloud.
 
-    python scripts/deploy_hf_space.py --space <hf-username>/arivazhai-api --cors https://<site>.netlify.app
+    python scripts/deploy_hf_space.py --space <hf-username>/arivazhai-api [--cors https://<other-site>]
     python scripts/deploy_hf_space.py --space <hf-username>/arivazhai-api --dry-run   # list what would be uploaded
 
 What it does:
@@ -95,7 +95,7 @@ def check_qdrant(settings) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--space", required=True, help="<hf-username>/<space-name>, e.g. arunkumar/arivazhai-api")
-    parser.add_argument("--cors", default="", help="the frontend's address, e.g. https://arivazhai.netlify.app")
+    parser.add_argument("--cors", default="", help="the frontend's address, only if another site hosts the chat page")
     parser.add_argument("--token", default="", help="Hugging Face access token with write permission")
     parser.add_argument("--dry-run", action="store_true", help="only list the files that would be uploaded")
     args = parser.parse_args(argv)
@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
             delete_patterns=["backend/**", "data/**", "frontend/**"]))
     url = space_url(args.space)
     print(f"\nUploaded. The Space builds now (about 5-10 minutes the first time): https://huggingface.co/spaces/{args.space}")
-    print(f"Then open {url}/ (the chat) and {url}/api/health. To host the page on Netlify as well, set ARIVAZHAI_API_URL={url} there.")
+    print(f"Then open {url}/ (the chat) and {url}/api/health. To host the page on another site too, run ARIVAZHAI_API_URL={url} sh scripts/frontend_config.sh there.")
     return 0
 
 

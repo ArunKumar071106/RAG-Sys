@@ -1,48 +1,8 @@
 /*
- * The page around the chat: the mobile menu and its sub-menus, the "Arivazhai" menu link, the
- * "Chat below" arrow, the robot's welcome, and starting the chat.
+ * The page around the chat: the "Chat below" arrow, the robot's welcome, and starting the chat.
  */
 (function (A) {
   "use strict";
-
-  function setupMenu() {
-    const toggle = document.querySelector(".menu-toggle");
-    const nav = document.querySelector(".mainnav");
-    if (toggle && nav) {
-      const label = toggle.querySelector(".sr-only");
-      const setOpen = (open) => {
-        nav.classList.toggle("mainnav--open", open);
-        toggle.setAttribute("aria-expanded", String(open));
-        if (label) label.textContent = open ? "Close menu" : "Open menu";
-      };
-      toggle.addEventListener("click", () => setOpen(!nav.classList.contains("mainnav--open")));
-      const arivazhai = nav.querySelector('a[href="#assistant"]');
-      if (arivazhai) {
-        arivazhai.addEventListener("click", (event) => {
-          event.preventDefault();
-          setOpen(false);
-          A.chat.startChat();
-        });
-      }
-    }
-
-    // sub-menus open on click; a click elsewhere or Esc closes them
-    document.querySelectorAll(".has-submenu").forEach((item) => {
-      const button = item.querySelector(":scope > button");
-      if (!button) return;
-      const setOpen = (open) => {
-        item.classList.toggle("is-open", open);
-        button.setAttribute("aria-expanded", String(open));
-      };
-      button.addEventListener("click", () => setOpen(!item.classList.contains("is-open")));
-      document.addEventListener("mousedown", (event) => {
-        if (!item.contains(event.target)) setOpen(false);
-      });
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") setOpen(false);
-      });
-    });
-  }
 
   /** The round down-arrow, shown while the question box is still below the screen. */
   function setupScrollToChat() {
@@ -72,7 +32,7 @@
     });
   }
 
-  /** "தமிழ் / English": the chat's words in the other language (remembered in this browser). */
+  /** The அ/A language button: the chat's words in the other language (remembered in this browser). */
   function setupLanguage() {
     const button = document.querySelector(".chat__lang");
     const mark = () => {
@@ -89,7 +49,6 @@
   function boot() {
     setupLanguage();
     A.robot.drawProfiles();
-    setupMenu();
     setupScrollToChat();
     setupMoments();
     const section = document.getElementById("assistant");
