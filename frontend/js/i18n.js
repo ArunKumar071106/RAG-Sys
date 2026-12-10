@@ -16,7 +16,7 @@
     en: {
       switchTo: "தமிழ்",
       switchLabel: "Show the chat in Tamil",
-      subtitle: "AAACET admission help desk · answers from the official website",
+      subtitle: "Developed by B.Tech AI&DS Students (2024-2028 Batch)",
       newChat: "New chat",
       welcome:
         "I'm Arivazhai, the AAACET admission assistant. Ask me about eligibility, TNEA counselling, courses, fees, " +
@@ -144,7 +144,7 @@
     ta: {
       switchTo: "English",
       switchLabel: "Show the chat in English",
-      subtitle: "AAACET சேர்க்கை உதவி மையம் · அதிகாரப்பூர்வ இணையதளத்திலிருந்து பதில்கள்",
+      subtitle: "B.Tech AI&DS மாணவர்களால் உருவாக்கப்பட்டது (2024-2028 தொகுதி)",
       newChat: "புதிய உரையாடல்",
       welcome:
         "நான் Arivazhai, AAACET சேர்க்கை உதவியாளர். தகுதி, TNEA கலந்தாய்வு, படிப்புகள், கட்டணம், உதவித்தொகை, " +

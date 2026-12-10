@@ -75,7 +75,7 @@
     set();
   }
 
-  /** The menu button in the chat bar slides out the help panel (who is chatting, admission help, map; on phones also the college pages). */
+  /** Phones and tablets: the menu button in the chat bar slides out the help panel (on laptops it sits beside the chat). */
   function setupDrawer() {
     const button = document.querySelector(".chat__menu");
     const panel = document.getElementById("help-panel");
@@ -131,7 +131,7 @@
     });
   }
 
-  /** "தமிழ் / English": the chat's words in the other language (remembered in this browser). */
+  /** The அ/A button: the chat's words in the other language (remembered in this browser). */
   function setupLanguage() {
     const button = document.querySelector(".chat__lang");
     const mark = () => {
