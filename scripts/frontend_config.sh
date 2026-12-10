@@ -1,6 +1,6 @@
 #!/bin/sh
 # Writes the backend's address into frontend/js/config.js for a host that serves the page apart from
-# the backend (Netlify):  ARIVAZHAI_API_URL=https://<hf-username>-arivazhai-api.hf.space sh scripts/frontend_config.sh
+# the backend:  ARIVAZHAI_API_URL=https://<hf-username>-arivazhai-api.hf.space sh scripts/frontend_config.sh
 set -eu
 CONFIG="$(cd "$(dirname "$0")/.." && pwd)/frontend/js/config.js"
 URL="${ARIVAZHAI_API_URL:-}"
