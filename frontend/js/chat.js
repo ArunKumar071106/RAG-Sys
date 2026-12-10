@@ -658,7 +658,7 @@
   }
 
   // ------------------------------------------------------------------ the chat
-  /** Event the "Chat below" arrow and the Arivazhai menu link send: the chat scrolls into view and takes focus. */
+  /** Event the "Chat below" arrow sends: the chat scrolls into view and takes focus. */
   const START_CHAT_EVENT = "arivazhai:start-chat";
 
   function startChat() {

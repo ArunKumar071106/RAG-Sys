@@ -116,17 +116,6 @@ test("keyboard only: suggestion chip and new chat", async ({ page }) => {
   await expect(page.getByLabel("Ask a question about AAACET")).toBeFocused();
 });
 
-test("mobile menu", async ({ page }, info) => {
-  test.skip(info.project.name !== "mobile", "menu toggle only on small screens");
-  await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav).toBeHidden();
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(nav.getByRole("link", { name: "Arivazhai" })).toBeVisible();
-  await momentGone(page);
-  await page.screenshot({ path: join(SHOTS, "mobile-menu.png") });
-});
-
 test("embed mode renders only the chat panel", async ({ page }) => {
   await page.goto("/?embed=1");
   await expect(page.getByLabel("Ask a question about AAACET")).toBeVisible();

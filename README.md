@@ -15,7 +15,7 @@ images (photos, posters, notices) alongside the answer.
 | ![Hostel photos](docs/screenshots/real-photos.png) | ![Intake](docs/screenshots/real-intake.png) |
 
 > Real answers from the shipped AAACET knowledge base in extractive mode (no API key). With `GEMINI_API_KEY` set,
-> Gemini writes the answer from the same cited sources. The page layout, colours, fonts, logo, menu and footer were
+> Gemini writes the answer from the same cited sources. The page layout, colours, fonts, logo and footer were
 > **measured from the official website** ([details](#matching-the-official-website)).
 
 ---
@@ -28,7 +28,7 @@ images (photos, posters, notices) alongside the answer.
 | Retrieval quality on the real site | 35 labelled questions with the official pages that answer them (including every suggested question in the UI and a faculty-list question for each department), plus one off-topic question (`backend/eval/questions_aaacet.jsonl`): **Recall@1 = 0.71, Recall@3 = 0.97, Recall@5 = 0.97, MRR = 0.84**, image hit rate 1.0, with hybrid search and a semantic stand-in (all-MiniLM-L6-v2, the only model the build environment could download). Before the section-level chunking it was 0.77 / 0.97 / 0.97 / 0.87: two questions now get a matching section of another page first (the home page's "Hostel Facilities" box, a department's "Journal Editorial Board Member" list), while the answers themselves got much better (see the next row). Asked for a department's faculty, the extractive answer lists every name for all 10 departments, the main faculty list first (for CSE, EEE and Civil the visiting professors page is the top search hit, the faculty list second). Misses: "What courses does AAACET offer?" ("offer" matches a job-offer post) |
 | Complete answers (no API key) | 60 questions written from the live website by someone who never saw this system, each with every fact a complete answer contains (2–6 per question, 245 facts; `backend/eval/facts_aaacet.jsonl`, `python -m rag.cli eval-facts --verbose`). Each fact is traced to where it is lost. Before: answers held **40%** of their facts; 32% were handed to the answer composer and left out, 22% were found but ranked below the results used, 6% were not in the knowledge base. After the fixes below: **74%** on the 40 questions used while fixing (was 44%; 21 complete answers, was 9) and **47%** on the 20 held-out questions never looked at (was 31%). What is left is mostly ranking (28% of held-out facts are found but ranked too low) and about 4% of facts that are only in scanned PDFs, images or a brochure the crawl never reached. |
 | Answer quality (no API key) | 40 everyday questions, each with the fact a correct answer must contain (`backend/eval/answers_aaacet.jsonl`, `python -m rag.cli eval-answers`): **40/40** (was 18/40 before the tab, chunking and answer fixes below). 20 held-out questions written after tuning and never tuned on (`answers_aaacet_holdout.jsonl`): **19/20** (was 16/20). Measured with hybrid search (all-MiniLM-L6-v2 stand-in) in extractive mode. Page retrieval after these changes: Recall@1 0.71, Recall@3 0.97, MRR 0.84. |
-| Official branding | Measured from the rendered site: red `#db2c1d` menu and buttons, white→indigo `#323496` header, gold `#e0ac2a` title box, `#151414` footer, Poppins / League Spartan, official logo, banner photo, full menu with dropdowns, contact details |
+| Official branding | Measured from the rendered site: red `#db2c1d` accents, white→indigo `#323496` header, gold `#e0ac2a` title box, `#151414` footer, Poppins / League Spartan, official logo, banner photo, contact details |
 | Tests | 184 backend tests, 15 page unit tests (Vitest + jsdom on the real index.html and scripts), 51 Playwright tests on desktop, tablet and mobile |
 | Embeddings | `bge-m3` (BGE-M3 via PyTorch, `requirements-ml.txt`) → falls back to **FastEmbed BGE-small** (`BAAI/bge-small-en-v1.5`, ONNX, installed by default, downloads ~70 MB on first start; `FASTEMBED_MODEL` selects another FastEmbed model) → falls back to an offline hashing embedder. The build environment could not download BGE weights; the hybrid numbers above use all-MiniLM-L6-v2 as a stand-in (a model of the same size class), so BGE-small itself is unmeasured. |
 | AI answers (Gemini, or Claude) / vision descriptions | Implemented and unit-tested with mocked clients; the Gemini client was checked against the real API (it reports a wrong key clearly). Needs `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY` for Claude; vision descriptions use Claude). Without a key the app answers in extractive mode (it quotes the most relevant sentences and tables). |
@@ -159,7 +159,7 @@ flowchart LR
   department, then related topics (fees → scholarships, hostel → transport…), never one already asked. They are shown
   under the latest answer.
 * **Finding the chat:** a bouncing "Chat below" down arrow at the bottom-right while the question box is still below
-  the screen (and the Arivazhai menu link) scroll to the chat and put the cursor in the question box, with no robot moment; the arrow
+  the screen scrolls to the chat and puts the cursor in the question box, with no robot moment; the arrow
   hides once the chat is in view.
 * **Contact details:** when the website does not cover a question, and for questions about contacting the college,
   the answer ends with the office's phone numbers (04562-251111, 04562-251112, toll-free 1800 425 8807, tap to call)
@@ -303,7 +303,7 @@ backend/
   eval/             labelled question sets (demo + AAACET samples)
   tests/            pytest suite
 frontend/           the chat page: HTML, Tailwind CSS and plain JavaScript, no framework
-  index.html        the page, styled with Tailwind classes: the official site's header, menu, banner and footer,
+  index.html        the page, styled with Tailwind classes: the official site's header, banner and footer,
                     the chat, the suggested questions
   css/tailwind.css  the page's only stylesheet, built by scripts/build_css.sh (committed: running needs no build)
   css/tailwind.input.css  Tailwind's theme (the website's colours and fonts) and the few rules classes cannot express
