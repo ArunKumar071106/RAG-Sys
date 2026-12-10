@@ -498,3 +498,9 @@ def test_history_signatures():
     assert signer.valid("வணக்கம் 😀 abc", sig)  # the page sends the first 10 characters
     assert not signer.valid("something else", sig) and not signer.valid("வணக்கம் 😀 abc", "")
     assert not HistorySigner("k" * 40, 10).valid("x", HistorySigner("j" * 40, 10).sign("x"))
+
+
+def test_page_policy_allows_the_google_fonts(client):
+    csp = client.get("/").headers["content-security-policy"]
+    assert "https://fonts.googleapis.com" in csp.split("style-src")[1].split(";")[0]
+    assert "https://fonts.gstatic.com" in csp.split("font-src")[1].split(";")[0]

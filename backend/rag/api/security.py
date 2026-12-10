@@ -235,10 +235,10 @@ def content_security_policy(frame_ancestors: str, image_hosts: list[str], connec
     return "; ".join([
         "default-src 'self'",
         "script-src 'self' " + " ".join(script_hashes),
-        "style-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",  # the page's Google Fonts
         f"img-src 'self' data: blob: {images}".strip(),
         "connect-src 'self' " + " ".join(connect),
-        "font-src 'self' data:",
+        "font-src 'self' data: https://fonts.gstatic.com",
         "media-src 'self'",
         "object-src 'none'",
         "base-uri 'none'",
