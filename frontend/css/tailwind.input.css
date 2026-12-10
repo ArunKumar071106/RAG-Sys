@@ -128,6 +128,11 @@
 }
 
 @layer components {
+  /* the waiting text fades in at each step ("Searching…", "Writing your answer…", "Almost done…") */
+  .wait-step { animation: wait-step 0.35s ease-out; }
+  @keyframes wait-step { from { opacity: 0; transform: translateY(3px); } }
+  @media (prefers-reduced-motion: reduce) { .wait-step { animation: none; } }
+
   /* the main menu's top-level links and buttons */
   .nav-link {
     @apply flex cursor-pointer items-center gap-2 border-0 bg-transparent px-[clamp(8px,0.9vw,15px)] py-[19px] font-heading leading-[1.2] text-[var(--brand-nav-fg)] no-underline;

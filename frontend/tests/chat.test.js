@@ -24,6 +24,28 @@ describe("the chat", () => {
     expect($(".chat__header svg.rb")).not.toBeNull(); // the robot's face is drawn
   });
 
+  it("tells the person what is happening while the answer is prepared, then stops", async () => {
+    vi.useFakeTimers();
+    const pending = deferred();
+    loadPage(vi.fn(() => pending.promise));
+    type("How do I get admission?");
+    const status = () => $('[role="status"]').textContent;
+    expect(status()).toContain("Searching the official website");
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(status()).toContain("Reading the best pages for you");
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(status()).toContain("Writing your answer");
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(status()).toContain("Almost done");
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(status()).toContain("Still working on it");
+    pending.resolve(jsonResponse(answerResult));
+    vi.useRealTimers();
+    await flush();
+    await flush();
+    expect($('[role="status"]')).toBeNull();
+  });
+
   it("sends with Enter, shows the search, then the answer with citations, sources and photos", async () => {
     const pending = deferred();
     const fetchMock = vi.fn(() => pending.promise);
