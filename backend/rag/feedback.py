@@ -1,6 +1,6 @@
 """What students and parents asked that Arivazhai could not answer, and how they rated the answers.
 
-* Every question the website does not answer ("I couldn't find this") and every 👍 / 👎 on an
+* Every question the website does not answer ("I couldn't find this") and every thumbs up / down on an
   answer is saved in DATA_DIR/feedback/ (one JSON line each). Phone numbers and email addresses
   typed into a question are masked before saving; no IP address or name is kept.
 * Once a day (REPORT_HOUR, the server's local time) the new entries are emailed as one summary to

@@ -69,4 +69,4 @@ def test_the_live_check_reports_what_the_real_setup_answers(services, tmp_path):
     report = asyncio.run(run_live(services.answers, cases, pause=0, progress=lambda *_: None))
     assert report.passed == 1 and [r["mode"] for r in report.results][1] == "no_answer"
     text = write_report(report, tmp_path).read_text(encoding="utf-8")
-    assert "1 of 2 answers contain the expected fact" in text and "### zzqx wvvy plorp" in text and "| ✅ |" in text
+    assert "1 of 2 answers contain the expected fact" in text and "### zzqx wvvy plorp" in text and "| PASS |" in text

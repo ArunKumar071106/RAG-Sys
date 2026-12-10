@@ -159,9 +159,9 @@ flowchart LR
   department, then related topics (fees → scholarships, hostel → transport…), never one already asked. They are shown
   under the latest answer.
 * **Layout: a chat app on phones, the college page on desktop.** Most visitors use a phone, so there the chat fills
-  the screen like popular AI chat apps: a slim navy top bar (☰ menu, Arivazhai, தமிழ், New chat), the conversation
+  the screen like popular AI chat apps: a slim navy top bar (menu button, Arivazhai, தமிழ், New chat), the conversation
   scrolling between it and the question box, which stays above the keyboard (the visible screen height is followed).
-  The ☰ menu slides out who is chatting ("Not you?"), admission help (counselling code, call, email, prospectus,
+  The menu button slides out who is chatting ("Not you?"), admission help (counselling code, call, email, prospectus,
   Apply), the campus map and the college website's main pages; the college header, banner and footer are hidden on
   phones (the page title stays for screen readers). Desktop and tablet keep the official site's header, banner and
   footer around the chat, with admission help beside it (desktop) or below it (tablet). On every size: an empty chat
@@ -249,7 +249,7 @@ scripts\build_css.cmd               # Windows
 * **Admin panel** at `/admin.html` (password: `ADMIN_TOKEN`; kept for that browser tab only). Nothing is in the page
   itself: every figure comes from `/api/admin/*`, which answers only with the password.
   * **Dashboard:** questions in the last 7 / 30 / 90 days, today, answered share, questions waiting for an answer,
-    visitors, answer time (average and median), 👍 / 👎; when people ask (hour of the day and day of the week, in
+    visitors, answer time (average and median), thumbs up / down; when people ask (hour of the day and day of the week, in
     `DASHBOARD_TIMEZONE`) and questions per day as column charts (hover or focus a column for its number, or "Show as a
     table"); the most frequent questions; answers marked not helpful with what was wrong. From `DATA_DIR/feedback/`
     (`questions.jsonl` has every question, its time, how it was answered and how long it took).
@@ -273,11 +273,11 @@ scripts\build_css.cmd               # Windows
   shows once speech is detected.
 
 ### Feedback, the daily report and the live check
-* **👍 / 👎 under every answer.** A 👎 asks what was wrong (optional). Ratings go to `POST /api/feedback`.
+* **thumbs up / down under every answer.** A thumbs down asks what was wrong (optional). Ratings go to `POST /api/feedback`.
 * **Unanswered questions.** Every question the website cannot answer is saved too. Both are kept in
   `DATA_DIR/feedback/` (one JSON line each) with phone numbers and email addresses masked, and no IP address.
 * **Daily email.** Once a day (`REPORT_HOUR`, the server's local time) the new entries are emailed as one report to
-  `REPORT_EMAIL_TO`: the unanswered questions (grouped, with how often each was asked) and the 👎 answers with their
+  `REPORT_EMAIL_TO`: the unanswered questions (grouped, with how often each was asked) and the thumbs down answers with their
   comments. Set `REPORT_EMAIL_TO`, `SMTP_USER` and `SMTP_PASSWORD` in `.env` (for Gmail an app password), then:
   ```bash
   python -m rag.cli feedback-report --test-email   # check the email settings
@@ -308,7 +308,7 @@ scripts\build_css.cmd               # Windows
   mission), and "Tell me about …" for each section page of the website (titles used by one page only).
 * Every word typed must start a word of the suggestion, and department short forms are spelled out first, so
   "ai&ds fac" suggests "Who are the faculty of the Artificial Intelligence and Data Science department?".
-* The input is an accessible combobox: ↑/↓ to pick, Enter or click to ask, Tab to copy into the box, Esc to close.
+* The input is an accessible combobox: the arrow keys to pick, Enter or click to ask, Tab to copy into the box, Esc to close.
 
 ### Arivazhai's moments (`frontend/js/robot.js`, `frontend/css/robot.css`)
 The chat is the **Admission Help Desk** from the design project (navy header with a gold rule, "Arivazhai" message

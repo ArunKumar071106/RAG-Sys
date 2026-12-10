@@ -75,7 +75,7 @@
     set();
   }
 
-  /** Phones: the ☰ menu slides out the help panel (who is chatting, admission help, map, college pages). */
+  /** Phones: the menu button slides out the help panel (who is chatting, admission help, map, college pages). */
   function setupDrawer() {
     const button = document.querySelector(".chat__menu");
     const panel = document.getElementById("help-panel");

@@ -7,7 +7,7 @@ Endpoints (all under /api):
   GET  /sources/{chunk_id}   full text and metadata of one chunk
   GET  /images/{image_id}         image metadata
   GET  /images/{image_id}/file    the downloaded image file
-  POST /feedback             👍 / 👎 on an answer (saved without personal details, emailed daily)
+  POST /feedback             thumbs up / down on an answer (saved without personal details, emailed daily)
   GET  /health               liveness + component status
   GET  /status               crawl / extraction / indexing status
   POST /users                name + mobile number -> the token /chat needs (LOGIN_REQUIRED)
@@ -210,7 +210,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 
     @app.post("/api/feedback", dependencies=[rate_limited])
     def give_feedback(body: FeedbackRequest):
-        """👍 / 👎 on an answer, with an optional comment; saved without personal details."""
+        """thumbs up / down on an answer, with an optional comment; saved without personal details."""
         if feedback is None:
             raise HTTPException(status_code=404, detail="Feedback is turned off")
         feedback.rating(body.question, body.answer, body.rating, body.comment)

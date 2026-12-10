@@ -52,7 +52,7 @@ class LiveReport:
         if not failed:
             lines += ["None.", ""]
         lines += ["## All questions", "", "| | Question | Made by | Time |", "|---|---|---|---|"]
-        lines += [f"| {'✅' if r['passed'] else '❌'} | {r['question']} | {r['mode']} | {r['seconds']:.1f} s |" for r in self.results]
+        lines += [f"| {'PASS' if r['passed'] else 'FAIL'} | {r['question']} | {r['mode']} | {r['seconds']:.1f} s |" for r in self.results]
         return "\n".join(lines) + "\n"
 
 

@@ -173,7 +173,7 @@ class Settings(BaseSettings):
     llm_server_fallbacks: bool = True
     llm_history_turns: int = 6
 
-    # ---- feedback: unanswered questions and 👍/👎, emailed once a day ---------------------
+    # ---- feedback: unanswered questions and thumbs up / down, emailed once a day ---------------------
     feedback_enabled: bool = True  # save unanswered questions and ratings in DATA_DIR/feedback (no personal details)
     report_email_to: CsvList = []  # who gets the daily report (comma separated); empty: no email
     report_hour: int = Field(default=18, ge=0, le=23)  # when, in the server's local time

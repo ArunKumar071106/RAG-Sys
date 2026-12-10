@@ -16,7 +16,7 @@
     python -m rag.cli eval-answers [--questions eval/answers_aaacet.jsonl]
     python -m rag.cli eval-facts [--verbose]  # which facts of each answer are lost, and where
     python -m rag.cli eval-live [--limit N] [--pause S]  # the answer checks with your real setup (Gemini), as a report
-    python -m rag.cli feedback-report [--send] [--all] [--test-email]  # unanswered questions and 👍/👎
+    python -m rag.cli feedback-report [--send] [--all] [--test-email]  # unanswered questions and thumbs up / down
     python -m rag.cli demo                  # build + index the fictional demo site (offline)
 """
 

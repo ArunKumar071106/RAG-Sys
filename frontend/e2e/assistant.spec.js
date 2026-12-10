@@ -130,7 +130,7 @@ test("keyboard only: suggestion chip and new chat", async ({ page }) => {
   await expect(page.getByLabel("Ask a question about AAACET")).toBeFocused();
 });
 
-test("phones: the chat fills the screen and ☰ opens admission help, the map and the college pages", async ({ page }, info) => {
+test("phones: the chat fills the screen and the menu button opens admission help, the map and the college pages", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "the chat-app layout is for phones");
   await page.goto("/");
   await momentGone(page);
@@ -206,7 +206,7 @@ test("down arrow shows the chat is below and takes you there", async ({ page }, 
 test("admission help and the college map: beside the chat on desktop, below it on smaller screens", async ({ page }, info) => {
   await page.goto("/");
   await momentGone(page);
-  // phones: the panel is the ☰ menu, hidden (also from screen readers) until opened
+  // phones: the panel is the menu button, hidden (also from screen readers) until opened
   if (info.project.name === "mobile") await page.getByRole("button", { name: "Menu" }).click();
   const panel = page.getByRole("complementary", { name: "Admission help" });
   await expect(panel).toBeVisible();

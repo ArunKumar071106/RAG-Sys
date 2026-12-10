@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { answerResult, flush, jsonResponse, loadPage } from "./load.js";
 
-// The chat-app touches: greeting by name, Copy / Listen under answers, the ☰ menu, the jump arrow.
+// The chat-app touches: greeting by name, Copy / Listen under answers, the menu button, the jump arrow.
 const $ = (selector) => document.querySelector(selector);
 
 function ask(text) {
@@ -71,7 +71,7 @@ describe("the chat app", () => {
     expect(listen.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("opens the menu with ☰ and closes it with Esc, the backdrop or a link", () => {
+  it("opens the menu with the menu button and closes it with Esc, the backdrop or a link", () => {
     signedIn("Meena");
     loadPage();
     const root = document.documentElement;
