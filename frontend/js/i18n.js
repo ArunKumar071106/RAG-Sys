@@ -1,5 +1,5 @@
 /*
- * The chat's words in English and Tamil. The "தமிழ் / English" button in the chat header switches
+ * The chat's words in English and Tamil. The language button (அ/A icon) in the chat header switches
  * them (remembered in this browser). Answers follow the language of the question: with the AI
  * model, a question in Tamil is answered in Tamil. The college's header, menu and footer stay as
  * the official website writes them.
@@ -14,9 +14,8 @@
 
   const STRINGS = {
     en: {
-      switchTo: "தமிழ்",
       switchLabel: "Show the chat in Tamil",
-      subtitle: "AAACET admission help desk · answers from the official website",
+      subtitle: "Developed by B.Tech AI&DS Students (2024-2028 Batch)",
       newChat: "New chat",
       welcome:
         "Vanakkam! I'm Arivazhai, the AAACET admission assistant. Ask me about eligibility, TNEA counselling, courses, fees, " +
@@ -92,9 +91,8 @@
       m_unsure_text: phone ? "Call the admission office: " + phone : "The admission office can help you directly.",
     },
     ta: {
-      switchTo: "English",
       switchLabel: "Show the chat in English",
-      subtitle: "AAACET சேர்க்கை உதவி மையம் · அதிகாரப்பூர்வ இணையதளத்திலிருந்து பதில்கள்",
+      subtitle: "B.Tech AI&DS மாணவர்களால் உருவாக்கப்பட்டது (2024-2028 தொகுதி)",
       newChat: "புதிய உரையாடல்",
       welcome:
         "வணக்கம்! நான் Arivazhai, AAACET சேர்க்கை உதவியாளர். தகுதி, TNEA கலந்தாய்வு, படிப்புகள், கட்டணம், உதவித்தொகை, " +

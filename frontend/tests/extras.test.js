@@ -115,9 +115,12 @@ describe("Tamil", () => {
     const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(answerResult)));
     loadPage(fetchMock);
     const lang = $(".chat__lang");
-    expect(lang.textContent).toBe("தமிழ்");
+    expect(lang.getAttribute("aria-label")).toBe("Show the chat in Tamil");
+    expect(lang.querySelector("svg")).not.toBeNull(); // the அ/A icon
+    expect($("[data-i18n=subtitle]").textContent).toBe("Developed by B.Tech AI&DS Students (2024-2028 Batch)");
     lang.click();
-    expect(lang.textContent).toBe("English");
+    expect(lang.getAttribute("aria-label")).toBe("Show the chat in English");
+    expect(lang.querySelector("svg")).not.toBeNull(); // still there after the words change
     expect($$("#welcome-suggestions .chip")[3].textContent).toBe("ஆன்லைனில் சேர்க்கைக்கு எப்படி விண்ணப்பிப்பது?");
     expect(field().getAttribute("placeholder")).toContain("கேளுங்கள்");
     expect($(".chat__new").textContent).toBe("புதிய உரையாடல்");
@@ -131,6 +134,6 @@ describe("Tamil", () => {
     expect($(".feedback").textContent).toContain("உதவியாக");
 
     loadPage(); // the next visit opens in Tamil
-    expect($(".chat__lang").textContent).toBe("English");
+    expect($(".chat__lang").getAttribute("aria-label")).toBe("Show the chat in English");
   });
 });

@@ -32,7 +32,7 @@
     });
   }
 
-  /** "தமிழ் / English": the chat's words in the other language (remembered in this browser). */
+  /** The அ/A language button: the chat's words in the other language (remembered in this browser). */
   function setupLanguage() {
     const button = document.querySelector(".chat__lang");
     const mark = () => {
