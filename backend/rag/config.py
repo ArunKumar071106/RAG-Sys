@@ -200,6 +200,9 @@ class Settings(BaseSettings):
     llm_calls_per_day_global: int = 5000
     translate_max_chars: int = 6000
     feedback_max_bytes: int = 20 * 1024 * 1024  # per feedback file; further entries are dropped (disk safety)
+    # signs answers so a visitor cannot fake earlier assistant turns; set (32+ characters) to keep conversations
+    # going across restarts, otherwise a random key is used
+    history_signing_key: str = ""
     expose_status: bool = False  # /api/status (pipeline internals) without the admin token
     log_level: str = "INFO"
     auto_index_on_startup: bool = True  # build the index at API start when only processed chunks exist

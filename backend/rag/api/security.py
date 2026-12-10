@@ -10,6 +10,7 @@ import ipaddress
 import json
 import logging
 import re
+import secrets
 import threading
 import time
 from collections import defaultdict, deque
@@ -286,3 +287,36 @@ class SecurityHeadersMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
+
+
+# ---------------------------------------------------------------------- chat history
+class HistorySigner:
+    """Signs each answer the API gives, so earlier "assistant" turns sent back with the next question can be
+    checked: a turn the server did not write (a visitor putting words in the assistant's mouth to steer the
+    model) is dropped. Without HISTORY_SIGNING_KEY a random key is used, so after a restart earlier answers
+    are simply left out of the conversation."""
+
+    def __init__(self, key: str, turn_chars: int):
+        if key and len(key) < MIN_ADMIN_TOKEN_CHARS:
+            log.warning("HISTORY_SIGNING_KEY is shorter than %d characters: using a random key", MIN_ADMIN_TOKEN_CHARS)
+            key = ""
+        self.key = key.encode() if key else secrets.token_bytes(32)
+        self.turn_chars = turn_chars  # the page sends at most this much of each answer (in code points)
+
+    def sign(self, text: str) -> str:
+        prefix = text[: self.turn_chars]
+        return hmac.new(self.key, prefix.encode("utf-8", "surrogatepass"), hashlib.sha256).hexdigest()
+
+    def valid(self, text: str, signature: str) -> bool:
+        return bool(signature) and hmac.compare_digest(self.sign(text), signature)
+
+    def verified(self, history: list, user_chars: int) -> list:
+        """The history with forged assistant turns removed and visitor turns cut to the question limit."""
+        kept = []
+        for turn in history:
+            if turn.role == "assistant":
+                if self.valid(turn.content, turn.signature):
+                    kept.append(turn)
+            else:
+                kept.append(turn.model_copy(update={"content": turn.content[:user_chars]}))
+        return kept

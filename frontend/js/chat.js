@@ -128,11 +128,19 @@
   let counter = 0;
   const nextId = () => "m" + Date.now().toString(36) + (counter++).toString(36);
 
-  /** The conversation sent with a question: successful turns only, most recent last. */
+  /**
+   * The conversation sent with a question: successful turns only, most recent last. Each answer goes back
+   * with the signature the server gave it (the server ignores answers it did not write). Cut by characters
+   * as the server counts them (code points), so the signed text matches.
+   */
   function historyFrom(messages) {
     return messages
       .filter((m) => !m.error && m.content.trim())
-      .map((m) => ({ role: m.role, content: m.content.slice(0, HISTORY_TURN_CHARS) }))
+      .map((m) => {
+        const turn = { role: m.role, content: Array.from(m.content).slice(0, HISTORY_TURN_CHARS).join("") };
+        if (m.role === "assistant" && m.result && m.result.signature) turn.signature = m.result.signature;
+        return turn;
+      })
       .slice(-HISTORY_LIMIT);
   }
 

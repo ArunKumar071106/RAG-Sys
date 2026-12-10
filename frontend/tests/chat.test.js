@@ -178,6 +178,18 @@ describe("the history sent with a question", () => {
     expect(history).toHaveLength(12);
     expect(history.at(-1).content).toHaveLength(2000);
   });
+
+  it("sends each answer back with the server's signature, cut by characters as the server counts them", () => {
+    const { chat } = loadPage();
+    const long = "😀".repeat(2500);
+    const history = chat.historyFrom([
+      { role: "user", content: "q" },
+      { role: "assistant", content: long, result: { signature: "abc" } },
+    ]);
+    expect(history[0]).toEqual({ role: "user", content: "q" });
+    expect(history[1].signature).toBe("abc");
+    expect(Array.from(history[1].content)).toHaveLength(2000);
+  });
 });
 
 describe("the API client", () => {

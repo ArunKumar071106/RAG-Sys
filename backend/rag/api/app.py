@@ -34,6 +34,7 @@ from rag import __version__
 from rag.api.security import (
     BodySizeLimitMiddleware,
     GlobalBudget,
+    HistorySigner,
     RateLimiter,
     SecurityHeadersMiddleware,
     TrustedProxies,
@@ -48,7 +49,7 @@ from rag.config import Settings, get_settings
 from rag.feedback import FeedbackLog, daily_reports, email_configured
 from rag.images.stage import image_file_path
 from rag.index.indexer import manifest_path
-from rag.llm.answer import ChatResult, ChatTurn
+from rag.llm.answer import HISTORY_TURN_CHARS, ChatResult, ChatTurn
 from rag.llm.client import LLMUnavailable
 from rag.models import RetrievedChunk, RetrievedImage
 from rag.utils import read_json
@@ -138,6 +139,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     ai_budget_store = GlobalBudget(settings.llm_calls_per_minute_global, settings.llm_calls_per_day_global)
     ai_budget = Depends(make_budget_dependency(ai_budget_store))
     admin_only = Depends(make_admin_dependency(settings.admin_token))
+    signer = HistorySigner(settings.history_signing_key, HISTORY_TURN_CHARS)
     admin_limited = limited(10)  # starting a reindex (a full recrawl) is rare
 
     def svc(request: Request) -> Services:
@@ -167,15 +169,18 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         check_length(body.message)
         if not services.corpus.chunks:
             raise HTTPException(status_code=503, detail="The knowledge base is empty. Run the crawl/index pipeline first.")
-        result = await services.answers.answer(body.message, body.history)
+        # only answers this server gave (signed) count as earlier assistant turns
+        history = signer.verified(body.history, settings.max_question_chars)
+        result = await services.answers.answer(body.message, history)
         if feedback and result.mode == "no_answer":
             # what people ask that the website does not answer: for the admission office's daily report
-            feedback.unanswered(body.message, services.answers.retrieval_query(body.message, body.history))
+            feedback.unanswered(body.message, services.answers.retrieval_query(body.message, history))
         if services.suggester is not None:
-            asked = [t.content for t in body.history if t.role == "user"]
+            asked = [t.content for t in history if t.role == "user"]
             # "what about its labs?" after a CSE question is a CSE question: offer CSE follow-ups
-            topic = services.answers.retrieval_query(body.message, body.history)
+            topic = services.answers.retrieval_query(body.message, history)
             result.follow_ups = services.suggester.follow_ups(topic, [*asked, body.message])
+        result.signature = signer.sign(result.answer)
         return result
 
     @app.post("/api/translate", response_model=TranslateResponse, dependencies=[rate_limited])
