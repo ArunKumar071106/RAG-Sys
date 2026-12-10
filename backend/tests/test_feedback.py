@@ -70,3 +70,15 @@ def test_the_live_check_reports_what_the_real_setup_answers(services, tmp_path):
     assert report.passed == 1 and [r["mode"] for r in report.results][1] == "no_answer"
     text = write_report(report, tmp_path).read_text(encoding="utf-8")
     assert "1 of 2 answers contain the expected fact" in text and "### zzqx wvvy plorp" in text and "| ✅ |" in text
+
+
+def test_feedback_files_are_capped(tmp_path):
+    from rag.feedback import FeedbackLog
+
+    log = FeedbackLog(tmp_path, max_bytes=300)
+    for _ in range(20):
+        log.rating("How do I apply?", "Online.", "up")
+    size = (tmp_path / "ratings.jsonl").stat().st_size
+    assert 300 <= size < 600
+    log.rating("again", "x", "down")
+    assert (tmp_path / "ratings.jsonl").stat().st_size == size
