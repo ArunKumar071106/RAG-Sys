@@ -133,6 +133,18 @@
   @keyframes wait-step { from { opacity: 0; transform: translateY(3px); } }
   @media (prefers-reduced-motion: reduce) { .wait-step { animation: none; } }
 
+  /* phones: the student credit under "Arivazhai" scrolls past like a marquee (it is too long for the bar);
+     two copies one after the other make the loop seamless. Larger screens show it still. */
+  .subtitle-copy { display: none; }
+  @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+    .subtitle-track { display: inline-flex; animation: subtitle-marquee 14s linear infinite; }
+    .subtitle-track > span { flex: none; padding-right: 2.5rem; }
+    .subtitle-track > .subtitle-copy { display: inline; }
+    .chat__subtitle:hover .subtitle-track { animation-play-state: paused; }
+    .chat__subtitle { mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 14px), transparent); }
+  }
+  @keyframes subtitle-marquee { to { transform: translateX(-50%); } }
+
   /* the main menu's top-level links and buttons */
   .nav-link {
     @apply flex cursor-pointer items-center gap-2 border-0 bg-transparent px-[clamp(8px,0.9vw,15px)] py-[19px] font-heading leading-[1.2] text-[var(--brand-nav-fg)] no-underline;
