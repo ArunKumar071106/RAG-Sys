@@ -188,19 +188,15 @@ test("the question box is in sight as the page opens", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Go to the chat below" })).toBeHidden();
 });
 
-test("down arrow shows the chat is below and takes you there", async ({ page }, info) => {
-  test.skip(info.project.name === "mobile", "on phones the chat is the whole screen: nothing is below");
-  // a short screen (a small laptop, or a phone turned sideways): the chat starts below it
+test("short screens: the question box is in sight at once, so no \"Chat below\" arrow", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "on phones the chat is the whole screen");
+  // a small laptop, or a tablet turned sideways: the slim header keeps the chat high on the page
   await page.setViewportSize({ width: page.viewportSize().width, height: 420 });
   await page.goto("/");
   await momentGone(page);
-  const arrow = page.getByRole("button", { name: "Go to the chat below" });
-  await expect(arrow).toBeVisible();
-  await page.screenshot({ path: join(SHOTS, `${info.project.name}-chat-below.png`) });
-  await arrow.click();
-  await expect(page.getByLabel("Ask a question about AAACET")).toBeFocused();
   await expect(page.getByLabel("Ask a question about AAACET")).toBeInViewport();
-  await expect(arrow).toBeHidden();
+  await expect(page.getByRole("button", { name: "Go to the chat below" })).toBeHidden();
+  await page.screenshot({ path: join(SHOTS, `${info.project.name}-chat-below.png`) });
 });
 
 test("admission help and the college map: beside the chat on laptops, behind the menu button on smaller screens", async ({ page }, info) => {

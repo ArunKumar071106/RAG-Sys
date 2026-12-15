@@ -145,26 +145,6 @@
   }
   @keyframes subtitle-marquee { to { transform: translateX(-50%); } }
 
-  /* the main menu's top-level links and buttons */
-  .nav-link {
-    @apply flex cursor-pointer items-center gap-2 border-0 bg-transparent px-[clamp(8px,0.9vw,15px)] py-[19px] font-heading leading-[1.2] text-[var(--brand-nav-fg)] no-underline;
-    @apply text-[length:var(--brand-nav-font-size)] font-[var(--brand-nav-font-weight)] [text-transform:var(--brand-nav-transform)];
-    @apply hover:bg-nav-hover aria-[current=page]:bg-nav-hover focus-visible:-outline-offset-3 focus-visible:outline-white;
-    @apply max-nav:w-full max-nav:justify-between max-nav:border-t max-nav:border-white/15 max-nav:px-4 max-nav:py-3.5;
-  }
-
-  /* the hamburger's three bars and the sub-menu's plus / minus */
-  .menu-bars, .menu-bars::before, .menu-bars::after {
-    @apply relative mx-auto block h-[3px] w-[22px] rounded-[1px] bg-black content-[''];
-  }
-  .menu-bars::before { @apply absolute -top-[7px]; }
-  .menu-bars::after { @apply absolute top-[7px]; }
-  .plus-icon { @apply relative size-2.5; }
-  .plus-icon::before, .plus-icon::after { @apply absolute bg-current opacity-75 content-['']; }
-  .plus-icon::before { @apply inset-x-0 top-1 h-[1.5px]; }
-  .plus-icon::after { @apply inset-y-0 left-1 w-[1.5px]; }
-  .is-open .plus-icon::after { @apply hidden; }
-
   /* the robot's moment is on screen only while js/robot.js marks it is-shown */
   .moment:not(.is-shown) { display: none; }
 

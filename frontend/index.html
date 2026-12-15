@@ -23,166 +23,44 @@
 <body>
   <a class="skip-link absolute -top-12 left-4 z-50 rounded-brand bg-brand px-3.5 py-2 text-white focus:top-2 embed:hidden" href="#chat-message">Skip to the question box</a>
 
-  <!-- the official website's header and menu (measured from https://aaaenggcoll.ac.in/) -->
+  <!-- the college header: the official logo and colours, the counselling code and the quick links (no menu bar) -->
   <header class="site-header relative z-20 max-phone:hidden embed:hidden">
     <p class="m-0 hidden bg-navy px-4 py-1.5 text-center font-heading text-[1rem] font-semibold tracking-[0.01em] text-white max-nav:block">COUNSELLING CODE : 4680</p>
-    <div class="bg-[image:var(--brand-header-bg)] text-[var(--brand-header-fg)] max-nav:bg-[linear-gradient(128deg,#fff_88%,var(--brand-primary)_88%)] max-phone:bg-[linear-gradient(128deg,#fff_77%,var(--brand-primary)_77%)]">
-      <div class="mx-auto w-full max-w-[1240px] px-4 flex min-h-[137px] items-center gap-4 py-[18px] max-nav:min-h-[103px] max-nav:py-2.5">
-        <a class="flex min-w-0 flex-[0_1_auto] items-center gap-3.5 text-inherit no-underline" href="https://aaaenggcoll.ac.in/" aria-label="AAA College of Engineering and Technology - official website home">
-          <img class="block h-[97px] w-auto max-w-full object-contain max-nav:h-auto max-nav:max-h-16 max-nav:w-[min(100%,340px)] max-phone:w-[min(100%,272px)]" src="brand/logo.png" alt="AAA College of Engineering and Technology logo">
+    <div class="bg-[image:var(--brand-header-bg)] text-[var(--brand-header-fg)] max-nav:bg-[linear-gradient(128deg,#fff_88%,var(--brand-primary)_88%)]">
+      <div class="mx-auto flex min-h-[112px] w-full max-w-[1240px] items-center gap-6 px-4 py-4 max-nav:min-h-[88px] max-nav:py-3">
+        <a class="flex min-w-0 flex-[0_1_auto] items-center text-inherit no-underline" href="https://aaaenggcoll.ac.in/" aria-label="AAA College of Engineering and Technology - official website home">
+          <img class="block h-[84px] w-auto max-w-full object-contain max-nav:h-auto max-nav:max-h-[60px] max-nav:w-[min(100%,330px)]" src="brand/logo.png" alt="AAA College of Engineering and Technology logo">
         </a>
-        <div class="ml-auto flex flex-col items-end gap-3 max-nav:hidden">
-          <p class="m-0 font-heading text-[1.25rem] font-semibold tracking-[0.01em] text-white">COUNSELLING CODE : 4680</p>
-          <ul class="m-0 flex list-none flex-wrap justify-end gap-2 p-0" aria-label="Quick links">
+        <div class="ml-auto flex flex-col items-end gap-3">
+          <p class="m-0 font-heading text-[1.25rem] font-semibold tracking-[0.01em] text-white max-nav:hidden">COUNSELLING CODE : 4680</p>
+          <ul class="m-0 flex list-none flex-wrap justify-end gap-2 p-0 max-nav:hidden" aria-label="Quick links">
             <li><a class="inline-block whitespace-nowrap rounded-pill bg-[var(--brand-button-bg)] px-6 py-2.5 text-[0.95rem] font-medium text-[var(--brand-button-fg)] no-underline hover:bg-brand-dark focus-visible:outline-white" href="https://aaaenggcoll.ac.in/aaacet-approvals/">APPROVALS</a></li>
             <li><a class="inline-block whitespace-nowrap rounded-pill bg-[var(--brand-button-bg)] px-6 py-2.5 text-[0.95rem] font-medium text-[var(--brand-button-fg)] no-underline hover:bg-brand-dark focus-visible:outline-white" href="https://aaaenggcoll.ac.in/naac/">NAAC</a></li>
             <li><a class="inline-block whitespace-nowrap rounded-pill bg-[var(--brand-button-bg)] px-6 py-2.5 text-[0.95rem] font-medium text-[var(--brand-button-fg)] no-underline hover:bg-brand-dark focus-visible:outline-white" href="https://aaaenggcoll.ac.in/aaa-login/">LOGIN</a></li>
             <li><a class="inline-block whitespace-nowrap rounded-pill bg-[var(--brand-button-bg)] px-6 py-2.5 text-[0.95rem] font-medium text-[var(--brand-button-fg)] no-underline hover:bg-brand-dark focus-visible:outline-white" href="https://aaaenggcollege.org/studentlogin/login.php">ONLINE FEE PAYMENT</a></li>
           </ul>
         </div>
-        <button type="button" class="menu-toggle ml-auto hidden size-[42px] shrink-0 cursor-pointer rounded-[3px] border-0 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.12)] max-nav:block" aria-expanded="false" aria-controls="main-menu">
-          <span class="menu-bars" aria-hidden="true"></span><span class="sr-only">Open menu</span>
-        </button>
       </div>
     </div>
-    <nav class="mainnav bg-nav max-nav:hidden max-nav:[&.mainnav--open]:block" aria-label="Main">
-      <ul id="main-menu" class="mx-auto my-0 flex w-full max-w-[1366px] list-none flex-wrap justify-center px-4 max-nav:flex-col max-nav:p-0">
-        <li class="relative"><a class="nav-link" href="https://aaaenggcoll.ac.in/">HOME</a></li>
-        <li class="has-submenu group relative">
-          <button type="button" class="nav-link" aria-expanded="false" aria-controls="submenu-1">ADMINISTRATION<span class="plus-icon" aria-hidden="true"></span></button>
-          <ul id="submenu-1" class="submenu absolute top-full left-0 z-30 m-0 hidden max-h-[70vh] min-w-[260px] list-none overflow-y-auto border-t-[3px] border-brand bg-white px-0 py-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.18)] group-[.is-open]:block pointer-wide:group-hover:block pointer-wide:group-focus-within:block max-nav:static max-nav:max-h-none max-nav:border-t-0 max-nav:shadow-none [&_a]:block [&_a]:px-[18px] [&_a]:py-2 [&_a]:text-[0.9rem] [&_a]:text-ink [&_a]:no-underline [&_a:hover]:bg-subtle [&_a:hover]:text-brand">
-            <li><a href="https://aaaenggcoll.ac.in/organogram-2">Organogram</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/wp-content/uploads/2024/07/HR-Manual-V2-2022-23.pdf">HR Manual</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/aaacet-approvals/">Approvals</a></li>
-          </ul>
-        </li>
-        <li class="relative"><a class="nav-link" href="https://aaaenggcoll.ac.in/admission/">ADMISSIONS</a></li>
-        <li class="has-submenu group relative">
-          <button type="button" class="nav-link" aria-expanded="false" aria-controls="submenu-2">ACADEMICS<span class="plus-icon" aria-hidden="true"></span></button>
-          <ul id="submenu-2" class="submenu absolute top-full left-0 z-30 m-0 hidden max-h-[70vh] min-w-[260px] list-none overflow-y-auto border-t-[3px] border-brand bg-white px-0 py-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.18)] group-[.is-open]:block pointer-wide:group-hover:block pointer-wide:group-focus-within:block max-nav:static max-nav:max-h-none max-nav:border-t-0 max-nav:shadow-none [&_a]:block [&_a]:px-[18px] [&_a]:py-2 [&_a]:text-[0.9rem] [&_a]:text-ink [&_a]:no-underline [&_a:hover]:bg-subtle [&_a:hover]:text-brand">
-            <li><a href="https://aaaenggcoll.ac.in/civil/about-department/">Civil Engineering</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/cse/about-department/">Computer Science and Engineering</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/ece/about-department/">Electronics &amp; Communication Engineering</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/eee/about-department/">Electrical &amp; Electronics Engineering</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/mech/about-department/">Mechanical Engineering</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/ai-dept/about-department/">Artificial Intelligence and Data Science</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/cyber-dept/about-department/">Computer Science and Engineering (Cyber Security)</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/it-dept/about-department/">Information Technology</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/science-dept/about-department/">Science &amp; Humanities</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/vlsi/about-department/">Electronics Engineering (VLSI Design &amp; Technology)</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/regulations/">Regulations</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/exam-portal/">COE OFFICE</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/wp-content/uploads/2026/10/AAA-CET-Faculty.pdf">AAACET Faculty</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/toppers-list/">Toppers List</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/online-feedback/">Feedback</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/nba-2/">NBA</a></li>
-          </ul>
-        </li>
-        <li class="has-submenu group relative">
-          <button type="button" class="nav-link" aria-expanded="false" aria-controls="submenu-3">CAMPUS<span class="plus-icon" aria-hidden="true"></span></button>
-          <ul id="submenu-3" class="submenu absolute top-full left-0 z-30 m-0 hidden max-h-[70vh] min-w-[260px] list-none overflow-y-auto border-t-[3px] border-brand bg-white px-0 py-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.18)] group-[.is-open]:block pointer-wide:group-hover:block pointer-wide:group-focus-within:block max-nav:static max-nav:max-h-none max-nav:border-t-0 max-nav:shadow-none [&_a]:block [&_a]:px-[18px] [&_a]:py-2 [&_a]:text-[0.9rem] [&_a]:text-ink [&_a]:no-underline [&_a:hover]:bg-subtle [&_a:hover]:text-brand">
-            <li><a href="https://aaaenggcoll.ac.in/administrative-office/">Administrative Office</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/auditorium-seminar-halls/">Auditorium &amp; Seminar Halls</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/aaa-hostels/">Hostel Facilities</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/aaa-transport/">Transport Facilities</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/blocks-classrooms/">Blocks &amp; Classrooms</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/aaacet-central-library/">Library Facilites</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/aaa-sports/">Sports</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/amenities/">Amenities</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/campus-gallery/">Campus Gallery</a></li>
-            <li><a href="https://youtu.be/fxUX3T6rtqc?si=KDXhU5MSUXvlJtyi">College Virtual Tour</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/latest-updates/">Latest Updates</a></li>
-          </ul>
-        </li>
-        <li class="has-submenu group relative">
-          <button type="button" class="nav-link" aria-expanded="false" aria-controls="submenu-4">STUDENT’S CORNER<span class="plus-icon" aria-hidden="true"></span></button>
-          <ul id="submenu-4" class="submenu absolute top-full left-0 z-30 m-0 hidden max-h-[70vh] min-w-[260px] list-none overflow-y-auto border-t-[3px] border-brand bg-white px-0 py-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.18)] group-[.is-open]:block pointer-wide:group-hover:block pointer-wide:group-focus-within:block max-nav:static max-nav:max-h-none max-nav:border-t-0 max-nav:shadow-none [&_a]:block [&_a]:px-[18px] [&_a]:py-2 [&_a]:text-[0.9rem] [&_a]:text-ink [&_a]:no-underline [&_a:hover]:bg-subtle [&_a:hover]:text-brand">
-            <li><a href="https://aaaenggcoll.ac.in/students-life-aaacet/">Life@AAACET</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/institution-industry-interaction-cell-iiic/">Institution-Industry Interaction Cell (IIIC)</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/institutions-innovation-council-iic/">Institution Innovation Council</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/fine-arts-and-literature-club/">Fine Arts &amp; Literature Club</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/nss-rotaract-activities/">NSS &amp; Rotaract Club</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/unnat-bharth-abhiyan/">UNNAT BHARAT ABHIYAN (UBA)</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/nptel-swayam-local-chapter/">NPTEL - SWAYAM</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/society-of-automotive-engineers-sae/">Society of Automotive Engineers</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/professional-chapter-2/">Professional chapter</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/centre-of-excellence/">Centre of excellence</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/entrepreneurship-development-cell/">Entrepreneurship Development Cell</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/nan-mudhalvan-tnsdc/">Naan Mudhalvan - TNSDC</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/alumni-association/">Alumni Association</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/youth-empowerment-program/">Youth empowerment program</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/women-empowernment-cell/">Women empowerment Cell</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/eco-nature-club/">Eco Nature Club</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/careme-health/">Careme Health</a></li>
-          </ul>
-        </li>
-        <li class="has-submenu group relative">
-          <button type="button" class="nav-link" aria-expanded="false" aria-controls="submenu-5">PLACEMENTS<span class="plus-icon" aria-hidden="true"></span></button>
-          <ul id="submenu-5" class="submenu absolute top-full left-0 z-30 m-0 hidden max-h-[70vh] min-w-[260px] list-none overflow-y-auto border-t-[3px] border-brand bg-white px-0 py-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.18)] group-[.is-open]:block pointer-wide:group-hover:block pointer-wide:group-focus-within:block max-nav:static max-nav:max-h-none max-nav:border-t-0 max-nav:shadow-none [&_a]:block [&_a]:px-[18px] [&_a]:py-2 [&_a]:text-[0.9rem] [&_a]:text-ink [&_a]:no-underline [&_a:hover]:bg-subtle [&_a:hover]:text-brand">
-            <li><a href="https://aaaenggcoll.ac.in/placement/">Placement Training</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/aaa-hostels/#">Placement Records</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/placement/placement-2022-2026/">2022-2026</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/placement/placement-2021-2025/">2021-2025</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/placement/2020-2024/">2020-2024</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/placement/2019-2023/">2019-2023</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/aaa-hostels/#">Industry Interaction</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/industry-institute-partnership-cell-iipc/">Industry Institute Partnership Cell</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/placement/announcements/">Announcements</a></li>
-          </ul>
-        </li>
-        <li class="has-submenu group relative">
-          <button type="button" class="nav-link" aria-expanded="false" aria-controls="submenu-6">RESEARCH<span class="plus-icon" aria-hidden="true"></span></button>
-          <ul id="submenu-6" class="submenu absolute top-full left-0 z-30 m-0 hidden max-h-[70vh] min-w-[260px] list-none overflow-y-auto border-t-[3px] border-brand bg-white px-0 py-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.18)] group-[.is-open]:block pointer-wide:group-hover:block pointer-wide:group-focus-within:block max-nav:static max-nav:max-h-none max-nav:border-t-0 max-nav:shadow-none [&_a]:block [&_a]:px-[18px] [&_a]:py-2 [&_a]:text-[0.9rem] [&_a]:text-ink [&_a]:no-underline [&_a:hover]:bg-subtle [&_a:hover]:text-brand">
-            <li><a href="https://aaaenggcoll.ac.in/research-and-innovations/">Research and Innovations</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/sci-publications/">SCI Publications</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/journal-publications/">Journal Publications</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/books-published/">Books Published</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/patents/">Patents</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/faculty-with-anna-university-guideship/">Faculty with Anna University Guideship</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/etmpcsl-2026-2/">NEXTGEN’26</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/2nd-icmist-2024/">2nd ICMIST 2024</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/icecs-2024/">ICECS 2024</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/icriccm-2023/">ICRICCM 2023</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/tnscst-sponsored-conference/">TNSCST Sponsered Conference</a></li>
-          </ul>
-        </li>
-        <li class="has-submenu group relative">
-          <button type="button" class="nav-link" aria-expanded="false" aria-controls="submenu-7">IQAC<span class="plus-icon" aria-hidden="true"></span></button>
-          <ul id="submenu-7" class="submenu absolute top-full left-0 z-30 m-0 hidden max-h-[70vh] min-w-[260px] list-none overflow-y-auto border-t-[3px] border-brand bg-white px-0 py-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.18)] group-[.is-open]:block pointer-wide:group-hover:block pointer-wide:group-focus-within:block max-nav:static max-nav:max-h-none max-nav:border-t-0 max-nav:shadow-none [&_a]:block [&_a]:px-[18px] [&_a]:py-2 [&_a]:text-[0.9rem] [&_a]:text-ink [&_a]:no-underline [&_a:hover]:bg-subtle [&_a:hover]:text-brand">
-            <li><a href="https://aaaenggcoll.ac.in/iqac-members/">IQAC MEMBERS</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/iqac/">IQAC Report</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/wp-content/uploads/2024/11/IQAC_Quality_Initiatives.pdf">IQAC Initiatives</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/governing-council-members/">Governing Council Members</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/academic-council-members/">Academic Council Members</a></li>
-            <li><a href="https://aaaenggcoll.ac.in/capability-enhancement-schemes/">capability enhancement schemes</a></li>
-          </ul>
-        </li>
-        <li class="relative"><a class="nav-link" href="https://aaaenggcoll.ac.in/careers/">CAREERS</a></li>
-        <li class="relative"><a class="nav-link" href="#assistant" aria-current="page">Arivazhai</a></li>
-        <li class="relative hidden max-nav:block"><a class="nav-link" href="https://aaaenggcoll.ac.in/aaacet-approvals/">APPROVALS</a></li>
-        <li class="relative hidden max-nav:block"><a class="nav-link" href="https://aaaenggcoll.ac.in/naac/">NAAC</a></li>
-        <li class="relative hidden max-nav:block"><a class="nav-link" href="https://aaaenggcoll.ac.in/aaa-login/">LOGIN</a></li>
-        <li class="relative hidden max-nav:block"><a class="nav-link" href="https://aaaenggcollege.org/studentlogin/login.php">ONLINE FEE PAYMENT</a></li>
-      </ul>
-    </nav>
+    <div class="h-[3px] bg-[linear-gradient(90deg,var(--color-gold),#f6d98a,var(--color-gold))]" aria-hidden="true"></div>
   </header>
 
-  <div class="bg-navy bg-cover bg-center max-phone:sr-only embed:hidden" style="background-image: url('brand/banner.jpg')">
-    <div class="mx-auto w-full max-w-[1240px] px-4 flex min-h-[300px] items-end max-phone:px-2.5">
-      <div class="relative z-[2] -mb-[60px] max-w-[502px] bg-[var(--brand-banner-box-bg)] px-[30px] pt-9 pb-[30px] text-on-gold max-phone:-mb-[100px] max-phone:w-full max-phone:max-w-none max-phone:p-[30px]">
-        <h1 class="mt-0 mb-1 text-[clamp(1.6rem,3vw,2rem)] max-phone:mb-3 max-phone:text-[2rem] text-inherit [text-transform:var(--brand-banner-transform)]">Arivazhai</h1>
-        <p class="mt-0 mb-2">Ask about admissions, departments, placements and campus life - answered from the official website.</p>
-        <nav aria-label="Breadcrumb">
-          <ol class="breadcrumb m-0 flex list-none flex-wrap gap-1.5 p-0 text-[0.9rem]">
-            <li><a class="font-semibold text-inherit" href="https://aaaenggcoll.ac.in/">Home</a></li>
-            <li aria-current="page">Arivazhai</li>
-          </ol>
-        </nav>
-      </div>
+  <!-- the page title: a thin strip over the campus photo, so the chat is in sight as the page opens -->
+  <div class="relative bg-navy bg-cover bg-center max-phone:sr-only embed:hidden" style="background-image: url('brand/banner.jpg')">
+    <div class="absolute inset-0 bg-navy-dark/85" aria-hidden="true"></div>
+    <div class="relative mx-auto flex w-full max-w-[1240px] flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3.5">
+      <h1 class="m-0 border-l-4 border-gold pl-3 text-[1.4rem] leading-tight text-gold [text-transform:var(--brand-banner-transform)]">Arivazhai</h1>
+      <p class="m-0 min-w-[260px] flex-1 text-[0.95rem] text-white/90">Ask about admissions, departments, placements and campus life - answered from the official website.</p>
+      <nav aria-label="Breadcrumb">
+        <ol class="breadcrumb m-0 flex list-none flex-wrap gap-1.5 p-0 text-[0.85rem] text-white/80">
+          <li><a class="font-semibold text-white" href="https://aaaenggcoll.ac.in/">Home</a></li>
+          <li aria-current="page">Arivazhai</li>
+        </ol>
+      </nav>
     </div>
   </div>
 
-  <main class="page-main mx-auto w-full max-w-[1240px] px-4 pt-[92px] pb-12 max-phone:p-0 embed:m-0 embed:h-screen embed:max-w-none embed:p-0">
+  <main class="page-main mx-auto w-full max-w-[1240px] px-4 pt-6 pb-12 max-phone:p-0 embed:m-0 embed:h-screen embed:max-w-none embed:p-0">
     <div class="chat-layout grid grid-cols-[minmax(0,1fr)] items-start gap-6 desk:grid-cols-[minmax(0,1fr)_300px] embed:block embed:h-full">
     <section class="chat is-signed-out flex min-h-[70vh] flex-col overflow-clip rounded-2xl border border-line bg-white shadow-brand max-phone:fixed max-phone:inset-x-0 max-phone:top-0 max-phone:z-[40] max-phone:h-[var(--app-height,100dvh)] max-phone:min-h-0 max-phone:rounded-none max-phone:border-0 max-phone:shadow-none embed:h-full embed:min-h-0 embed:rounded-none embed:border-0" id="assistant" aria-labelledby="chat-title">
       <!-- the top bar: on phones the whole screen is the chat, like a chat app; the menu button holds the rest -->
@@ -322,7 +200,7 @@
         <p class="m-0 px-4 py-2.5 text-[0.85rem]"><span class="block text-muted">Kamarajar Educational Road, Amathur - 626 005</span>
           <a class="font-semibold" href="https://www.google.com/maps/search/?api=1&amp;query=AAA%20College%20of%20Engineering%20and%20Technology%2C%20Amathur%2C%20Sivakasi" target="_blank" rel="noopener noreferrer" data-i18n="mapOpen">Open in Google Maps</a></p>
       </section>
-      <nav class="hidden flex-col overflow-hidden rounded-xl border border-line bg-white max-phone:flex" aria-labelledby="college-links-title">
+      <nav class="hidden flex-col overflow-hidden rounded-xl border border-line bg-white max-desk:flex" aria-labelledby="college-links-title">
         <h3 id="college-links-title" class="m-0 px-4 pt-3 pb-1 text-[1rem] text-navy" data-i18n="collegeSite">College website</h3>
         <ul class="m-0 list-none p-0 [&_a]:flex [&_a]:min-h-11 [&_a]:items-center [&_a]:border-t [&_a]:border-line [&_a]:px-4 [&_a]:text-[0.92rem] [&_a]:text-ink [&_a]:no-underline [&_a:hover]:bg-subtle">
           <li><a href="https://aaaenggcoll.ac.in/">Home</a></li>
@@ -388,7 +266,7 @@
     </div>
   </footer>
 
-  <button type="button" class="scroll-to-chat max-phone:!hidden fixed right-6 bottom-6 z-[1500] flex min-h-14 animate-scroll-hint cursor-pointer items-center gap-2 rounded-full border-2 border-gold bg-white py-0 pr-2 pl-[18px] font-bold text-navy shadow-[0_6px_18px_rgba(13,27,61,0.22)] hover:bg-cream hover:[animation-play-state:paused] focus-visible:bg-cream focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-navy focus-visible:[animation-play-state:paused] motion-reduce:animate-none max-phone:right-4 max-phone:bottom-4 embed:hidden [.menu-open_&]:hidden" aria-label="Go to the chat below" title="The chat is below">
+  <button type="button" class="scroll-to-chat max-phone:!hidden fixed right-6 bottom-6 z-[1500] flex min-h-14 animate-scroll-hint cursor-pointer items-center gap-2 rounded-full border-2 border-gold bg-white py-0 pr-2 pl-[18px] font-bold text-navy shadow-[0_6px_18px_rgba(13,27,61,0.22)] hover:bg-cream hover:[animation-play-state:paused] focus-visible:bg-cream focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-navy focus-visible:[animation-play-state:paused] motion-reduce:animate-none max-phone:right-4 max-phone:bottom-4 embed:hidden" aria-label="Go to the chat below" title="The chat is below">
     <span aria-hidden="true" data-i18n="chatBelow">Chat below</span>
     <svg class="block size-[38px] rounded-full bg-navy p-1.5 text-white" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M6 9.5l6 6 6-6"/></svg>
   </button>
