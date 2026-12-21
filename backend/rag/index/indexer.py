@@ -16,7 +16,7 @@ from collections.abc import Callable
 from rag.config import Settings
 from rag.embeddings.base import Embedder
 from rag.index.bm25 import BM25Index
-from rag.index.qdrant_store import QdrantStore
+from rag.index.qdrant_store import QdrantStore, point_id
 from rag.models import ImageChunk, TextChunk
 from rag.utils import read_json, read_jsonl, sha256_text, update_status, utc_now, write_json
 
@@ -145,6 +145,9 @@ class Indexer:
         if store.count(settings.qdrant_text_collection) < _count_lines(settings.chunks_file) or \
                 store.count(settings.qdrant_image_collection) < _count_lines(settings.image_chunks_file):
             return "missing vectors"
+        if store.count(settings.qdrant_text_collection) > _count_lines(settings.chunks_file) or \
+                store.count(settings.qdrant_image_collection) > _count_lines(settings.image_chunks_file):
+            return "old vectors left over"
         if manifest.get("data") != data_fingerprint(settings):
             return "the knowledge base changed"
         return ""
@@ -179,6 +182,9 @@ class Indexer:
 
         text_report, text_docs = self._index_text(text_chunks, manifest.get("text_docs", {}))
         image_report, image_items = self._index_images(image_chunks, manifest.get("image_items", {}))
+
+        text_report["deleted"] += self._prune(s.qdrant_text_collection, [c.chunk_id for c in text_chunks])
+        image_report["deleted"] += self._prune(s.qdrant_image_collection, [c.chunk_id for c in image_chunks])
 
         build_bm25_indexes(s, text_chunks, image_chunks)
 
@@ -250,6 +256,18 @@ class Indexer:
         self.store.delete_ids(name, removed)
         self._embed_and_upsert(name, [c.chunk_id for c in changed], [c.text for c in changed], [_image_payload(c) for c in changed])
         return {"images": len(chunks), "upserted": len(changed), "deleted": len(removed)}, current
+
+    def _prune(self, name: str, chunk_ids: list[str]) -> int:
+        """Delete points no chunk has any more. The manifest normally names them, but after an upload of
+        missing vectors (or a lost manifest) old pages' points would stay and be found by search."""
+        if self.store.count(name) <= len(chunk_ids):
+            return 0
+        wanted = {point_id(c) for c in chunk_ids}
+        stale = [i for i in self.store.all_ids(name) if i not in wanted]
+        if stale:
+            log.info("Removing %d old points from %s that no page has any more", len(stale), name)
+            self.store.delete_point_ids(name, stale)
+        return len(stale)
 
     def _embed_and_upsert(self, name: str, ids: list[str], texts: list[str], payloads: list[dict]) -> None:
         total = len(ids)

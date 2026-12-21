@@ -132,8 +132,25 @@ def test_vectors_missing_from_the_store_are_uploaded(settings, store):
     store.upsert(settings.qdrant_text_collection, ["x"], np.ones((1, 32), dtype=np.float32), [{"chunk_id": "x"}])
     assert Indexer.build_needed(settings, embedder, store) == "missing vectors"
     report = Indexer(settings, embedder, store).run()
-    assert report["mode"] == "incremental" and store.count(settings.qdrant_text_collection) >= 2
+    # the stray point "x" is no chunk's, so it is removed too
+    assert report["mode"] == "incremental" and store.count(settings.qdrant_text_collection) == 2
     assert Indexer.build_needed(settings, embedder, store) == ""
+
+
+def test_points_of_pages_that_are_gone_are_removed_even_without_the_record(settings, store):
+    """After an upload of missing vectors the record of old pages is lost: their points must still go,
+    or search keeps finding pages the website no longer has."""
+    embedder = HashingEmbedder(dim=32)
+    write_jsonl(settings.chunks_file, [chunk("d1", 0, "hostel rooms"), chunk("d2", 0, "bus routes"), chunk("d3", 0, "old fees")])
+    Indexer(settings, embedder, store).run()
+    manifest = read_json(manifest_path(settings))
+    from rag.utils import write_json
+    write_json(manifest_path(settings), {**manifest, "text_docs": {}})  # the record of d3 is lost
+    write_jsonl(settings.chunks_file, [chunk("d1", 0, "hostel rooms"), chunk("d2", 0, "bus routes")])
+    assert Indexer.build_needed(settings, embedder, store) == "old vectors left over"
+    report = Indexer(settings, embedder, store).run()
+    assert store.count(settings.qdrant_text_collection) == 2 and report["text"]["deleted"] >= 1
+    assert report["validation"]["ok"] and Indexer.build_needed(settings, embedder, store) == ""
 
 
 def test_check_qdrant_says_what_to_do_next(tmp_path, capsys):

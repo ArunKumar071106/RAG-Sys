@@ -181,6 +181,23 @@ class QdrantStore:
             found.update(p.payload.get("chunk_id", "") for p in points)
         return found
 
+    def all_ids(self, name: str, batch_size: int = 1024) -> set[str]:
+        """Every point id (not chunk id) stored in the collection."""
+        if not self.client.collection_exists(name):
+            return set()
+        found: set[str] = set()
+        offset = None
+        while True:
+            points, offset = self.client.scroll(name, limit=batch_size, offset=offset, with_payload=False, with_vectors=False)
+            found.update(str(p.id) for p in points)
+            if offset is None:
+                return found
+
+    def delete_point_ids(self, name: str, ids: Sequence[str]) -> None:
+        if not ids or not self.client.collection_exists(name):
+            return
+        self.client.delete(name, points_selector=qm.PointIdsList(points=list(ids)), wait=True)
+
     def get(self, name: str, chunk_id: str) -> dict | None:
         if not self.client.collection_exists(name):
             return None

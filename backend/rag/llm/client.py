@@ -548,7 +548,11 @@ def anthropic_credentials_present() -> bool:
 class GeminiLLM:
     """Google Gemini (an AI Studio API key; the free tier covers the Flash models)."""
 
-    def __init__(self, model: str, api_key: str, max_tokens: int = 8192, timeout: float = 90.0, client=None):
+    # Gemini 3 models take a thinking level; Gemini 2.5 models only a thinking budget (in tokens).
+    _BUDGETS = {"minimal": 0, "low": 512, "medium": 2048, "high": 8192}
+
+    def __init__(self, model: str, api_key: str, max_tokens: int = 8192, timeout: float = 90.0, client=None,
+                 thinking: str = "low"):
         if client is None:
             from google import genai
             from google.genai import types
@@ -558,18 +562,44 @@ class GeminiLLM:
         self.model = model
         self.max_tokens = max_tokens
         self.timeout = timeout
+        self.thinking = thinking.lower()
+        # what this model accepted: "level", then "budget", then "none" (the model's own default)
+        self._thinking_modes = ["none"] if self.thinking == "auto" else ["level", "budget", "none"]
         self.name = f"gemini:{model}"
+
+    def _thinking_config(self, mode: str):
+        from google.genai import types
+
+        if mode == "level":
+            return types.ThinkingConfig(thinking_level=self.thinking.upper())
+        if mode == "budget":
+            return types.ThinkingConfig(thinking_budget=self._BUDGETS[self.thinking])
+        return None
 
     async def generate(self, system: str, messages: list[dict]) -> LLMAnswer:
         from google.genai import errors, types
 
         contents = [types.Content(role="model" if m["role"] == "assistant" else "user", parts=[types.Part(text=m["content"])])
                     for m in messages]
-        config = types.GenerateContentConfig(
-            system_instruction=system, max_output_tokens=self.max_tokens, temperature=0.2,
-            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
         try:
-            response = await self.client.aio.models.generate_content(model=self.model, contents=contents, config=config)
+            while True:
+                mode = self._thinking_modes[0]
+                config = types.GenerateContentConfig(
+                    system_instruction=system, max_output_tokens=self.max_tokens, temperature=0.2,
+                    thinking_config=self._thinking_config(mode),
+                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True))
+                try:
+                    response = await self.client.aio.models.generate_content(model=self.model, contents=contents,
+                                                                             config=config)
+                    break
+                except errors.APIError as exc:
+                    # an older model refuses a thinking level (or a newer one a budget): try the next way once
+                    if getattr(exc, "code", 0) == 400 and len(self._thinking_modes) > 1 \
+                            and "think" in str(getattr(exc, "message", "") or exc).lower():
+                        log.info("%s does not take a thinking %s; trying without it", self.model, mode)
+                        self._thinking_modes.pop(0)
+                        continue
+                    raise
         except errors.APIError as exc:
             code = getattr(exc, "code", 0)
             reason = {400: f"Gemini rejected the request: {exc.message}",
@@ -623,7 +653,8 @@ def get_llm(settings) -> LLMClient | None:
         return None
     try:
         if provider == "gemini":
-            return GeminiLLM(settings.gemini_model, gemini_key, min(settings.llm_max_tokens, 8192), settings.llm_timeout_seconds)
+            return GeminiLLM(settings.gemini_model, gemini_key, min(settings.llm_max_tokens, 8192), settings.llm_timeout_seconds,
+                             thinking=settings.gemini_thinking)
         return AnthropicLLM(settings.llm_model, settings.llm_effort, settings.llm_max_tokens, settings.llm_timeout_seconds,
                             settings.llm_server_fallbacks, api_key=settings.anthropic_api_key or None)
     except Exception as exc:

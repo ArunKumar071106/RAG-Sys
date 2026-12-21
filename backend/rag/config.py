@@ -162,6 +162,9 @@ class Settings(BaseSettings):
     llm_provider: Literal["gemini", "anthropic", "extractive"] = "gemini"
     gemini_api_key: str = ""  # from https://aistudio.google.com/apikey, read from .env (or GEMINI_API_KEY / GOOGLE_API_KEY)
     gemini_model: str = "gemini-flash-latest"  # the alias follows Google's current Flash model (free tier)
+    # How long Gemini thinks before it answers. Thinking is most of the wait: "low" answers in seconds,
+    # "auto" (Google's default) can take 30-40 s. minimal | low | medium | high | auto
+    gemini_thinking: Literal["minimal", "low", "medium", "high", "auto"] = "low"
     anthropic_api_key: str = ""  # read from .env; the ANTHROPIC_API_KEY environment variable works too
     # Without an AI model: quote the best sections whole (true) or pick single matching sentences (false)
     extractive_whole_sections: bool = True
@@ -187,6 +190,9 @@ class Settings(BaseSettings):
     # index what changed, and email REPORT_EMAIL_TO what was updated. 0 = only by hand (python -m rag.cli refresh).
     refresh_every_days: int = Field(default=0, ge=0, le=365)
     refresh_hour: int = Field(default=2, ge=0, le=23)  # at night, in the server's local time
+    # A refresh whose crawl finds fewer than this share of last time's pages keeps the old knowledge base
+    # (and the admin gets a FAILED email) instead of deleting the rest. 0 turns the check off.
+    refresh_min_ratio: float = Field(default=0.7, ge=0, le=1)
 
     # ---- API -----------------------------------------------------------
     # browsers may call the API from these other sites (the page served by this API needs no entry)

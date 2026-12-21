@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 from rag.config import BACKEND_DIR, Settings
 from rag.utils import update_status, utc_now
@@ -34,6 +36,65 @@ def run_crawl_subprocess(settings: Settings, urls_file: str | None = None) -> No
         raise RuntimeError("Crawl failed or returned no pages; see logs")
 
 
+class RefreshTooSmall(RuntimeError):
+    """A new crawl found far fewer pages than last time; the previous knowledge base was kept."""
+
+
+def _line_count(path: Path) -> int:
+    if not path.exists():
+        return 0
+    with path.open("rb") as handle:
+        return sum(1 for line in handle if line.strip())
+
+
+class _ShrinkGuard:
+    """Keeps a copy of the crawl and knowledge-base files while the website is crawled again, and puts it back
+    when the new crawl is far smaller than the last one (the site was down, a page limit was set too low...),
+    so a bad night never deletes most of what the assistant knows."""
+
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self.ratio = settings.refresh_min_ratio
+        self.files = [settings.pages_file, settings.documents_file, settings.images_file, settings.chunks_file,
+                      settings.image_chunks_file]
+        self.backup_dir = settings.data_dir / "before_refresh"
+        self.before = {path: _line_count(path) for path in self.files}
+
+    @property
+    def active(self) -> bool:
+        return self.ratio > 0 and self.before[self.settings.documents_file] > 0
+
+    def save(self) -> None:
+        if not self.active:
+            return
+        self.backup_dir.mkdir(parents=True, exist_ok=True)
+        for path in self.files:
+            if path.exists():
+                shutil.copy2(path, self.backup_dir / f"{path.parent.name}_{path.name}")
+
+    def check(self, path: Path, what: str) -> None:
+        if not self.active or not self.before[path]:
+            return
+        now, before = _line_count(path), self.before[path]
+        if now >= self.ratio * before:
+            return
+        self.restore()
+        raise RefreshTooSmall(
+            f"The new crawl found only {now} {what}, far fewer than the {before} last time (under "
+            f"{self.ratio:.0%}). The previous knowledge base was kept. Check that the website is up and that "
+            f"CRAWL_MAX_PAGES in .env is large enough (it is {self.settings.crawl_max_pages}).")
+
+    def restore(self) -> None:
+        for path in self.files:
+            copy = self.backup_dir / f"{path.parent.name}_{path.name}"
+            if copy.exists():
+                shutil.copy2(copy, path)
+        log.warning("Refresh: restored the previous crawl and knowledge base")
+
+    def done(self) -> None:
+        shutil.rmtree(self.backup_dir, ignore_errors=True)
+
+
 def run_pipeline(settings: Settings, stages: tuple[str, ...] = STAGES, full: bool = False, store=None, embedder=None) -> dict:
     from rag.chunking.stage import run_chunking
     from rag.extraction.stage import run_extraction
@@ -41,14 +102,21 @@ def run_pipeline(settings: Settings, stages: tuple[str, ...] = STAGES, full: boo
 
     report: dict = {}
     settings.ensure_dirs()
+    guard = _ShrinkGuard(settings) if "crawl" in stages and not full else None
+    if guard:
+        guard.save()
     for stage in STAGES:
         if stage not in stages:
             continue
         log.info("=== stage: %s ===", stage)
         if stage == "crawl":
             run_crawl_subprocess(settings)
+            if guard:
+                guard.check(settings.pages_file, "pages")
         elif stage == "extract":
             report["documents"] = len(run_extraction(settings))
+            if guard:
+                guard.check(settings.documents_file, "documents")
         elif stage == "images":
             report["images"] = len(run_image_stage(settings))
         elif stage == "chunk":
@@ -69,4 +137,6 @@ def run_pipeline(settings: Settings, stages: tuple[str, ...] = STAGES, full: boo
             finally:
                 if own_store:
                     store.close()
+    if guard:
+        guard.done()
     return report

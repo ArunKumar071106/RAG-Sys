@@ -510,6 +510,35 @@ def test_gemini_answers_with_the_system_prompt_and_the_conversation():
     assert call.config.automatic_function_calling.disable is True
 
 
+def test_gemini_thinks_briefly_and_adapts_to_models_without_a_thinking_level():
+    import asyncio
+
+    from google.genai import errors
+
+    from rag.llm.client import GeminiLLM
+
+    fake = _FakeGemini(_gemini_response("ok"))
+    asyncio.run(GeminiLLM("m", "k", client=fake).generate("S", [{"role": "user", "content": "q"}]))
+    assert str(fake.calls[0].config.thinking_config.thinking_level).endswith("LOW")
+
+    class OlderModel(_FakeGemini):  # takes a thinking budget, refuses a thinking level
+        async def _generate(self, model, contents, config):
+            self.calls.append(SimpleNamespace(model=model, contents=contents, config=config))
+            if config.thinking_config and config.thinking_config.thinking_level:
+                raise errors.ClientError(400, {"error": {"message": "Thinking level is not supported for this model."}})
+            return self.response
+
+    older = OlderModel(_gemini_response("ok"))
+    llm = GeminiLLM("gemini-2.5-flash", "k", client=older, thinking="minimal")
+    for _ in range(2):
+        assert asyncio.run(llm.generate("S", [{"role": "user", "content": "q"}])).text == "ok"
+    assert [c.config.thinking_config.thinking_budget for c in older.calls] == [None, 0, 0]  # asked the old way once
+
+    auto = _FakeGemini(_gemini_response("ok"))
+    asyncio.run(GeminiLLM("m", "k", client=auto, thinking="auto").generate("S", [{"role": "user", "content": "q"}]))
+    assert auto.calls[0].config.thinking_config is None  # the model's own default
+
+
 def test_gemini_failures_fall_back_and_blocked_answers_are_refusals():
     import asyncio
 
@@ -535,7 +564,7 @@ def test_gemini_is_the_default_and_its_key_comes_from_dotenv(monkeypatch, tmp_pa
     monkeypatch.setattr(llm_client, "anthropic_credentials_present", lambda: False)
     for name in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(llm_client, "GeminiLLM", lambda model, key, *a: SimpleNamespace(name=f"gemini:{model}", key=key))
+    monkeypatch.setattr(llm_client, "GeminiLLM", lambda model, key, *a, **k: SimpleNamespace(name=f"gemini:{model}", key=key))
     env = tmp_path / ".env"
     env.write_text("GEMINI_API_KEY=g-from-dotenv\n", encoding="utf-8")
     llm = llm_client.get_llm(Settings(_env_file=str(env)))

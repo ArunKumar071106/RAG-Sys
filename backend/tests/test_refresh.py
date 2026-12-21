@@ -94,3 +94,52 @@ def test_the_server_runs_the_monthly_refresh_only_when_switched_on(pipeline, ser
             with TestClient(app) as client:
                 assert client.get("/api/health").status_code == 200
     assert started == [(30, services)]
+
+
+def test_a_crawl_far_smaller_than_last_time_keeps_the_old_knowledge_base(tmp_path, monkeypatch):
+    """15 Dec: a refresh limited to 400 pages deleted most of the knowledge base. Now it is kept."""
+    import pytest
+
+    from rag import pipeline
+    from rag.extraction import stage as extraction
+    from tests.conftest import make_settings
+
+    settings = make_settings(tmp_path / "data")
+    settings.ensure_dirs()
+    settings.pages_file.write_text("".join(f'{{"n": {i}}}\n' for i in range(100)), encoding="utf-8")
+    settings.documents_file.write_text("".join(f'{{"n": {i}}}\n' for i in range(90)), encoding="utf-8")
+    settings.chunks_file.write_text('{"old": true}\n' * 300, encoding="utf-8")
+    pages_before, chunks_before = settings.pages_file.read_bytes(), settings.chunks_file.read_bytes()
+
+    def small_crawl(s, urls_file=None):
+        s.pages_file.write_text('{"n": 1}\n' * 40, encoding="utf-8")
+
+    monkeypatch.setattr(pipeline, "run_crawl_subprocess", small_crawl)
+    extracted = mock.Mock(return_value=[])
+    monkeypatch.setattr(extraction, "run_extraction", extracted)
+    with pytest.raises(pipeline.RefreshTooSmall, match="only 40 pages.*100 last time.*CRAWL_MAX_PAGES"):
+        pipeline.run_pipeline(settings, ("crawl", "extract", "images", "chunk", "index"))
+    assert settings.pages_file.read_bytes() == pages_before and settings.chunks_file.read_bytes() == chunks_before
+    assert not extracted.called  # nothing after the crawl ran
+
+    def full_crawl(s, urls_file=None):
+        s.pages_file.write_text('{"n": 1}\n' * 95, encoding="utf-8")
+
+    def extract_fewer(s):  # the pages are there but most could not be read
+        s.documents_file.write_text('{"n": 1}\n' * 20, encoding="utf-8")
+        return [None] * 20
+
+    monkeypatch.setattr(pipeline, "run_crawl_subprocess", full_crawl)
+    monkeypatch.setattr(extraction, "run_extraction", extract_fewer)
+    with pytest.raises(pipeline.RefreshTooSmall, match="only 20 documents"):
+        pipeline.run_pipeline(settings, ("crawl", "extract"))
+    assert settings.pages_file.read_bytes() == pages_before
+    assert settings.documents_file.read_text(encoding="utf-8").count("\n") == 90
+
+    def extract_all(s):
+        s.documents_file.write_text('{"n": 1}\n' * 88, encoding="utf-8")
+        return [None] * 88
+
+    monkeypatch.setattr(extraction, "run_extraction", extract_all)
+    assert pipeline.run_pipeline(settings, ("crawl", "extract")) == {"documents": 88}  # a normal month
+    assert not (settings.data_dir / "before_refresh").exists()
