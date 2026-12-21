@@ -625,13 +625,23 @@
         const item = el("li", { id: list.id + "-" + i, role: "option", "aria-selected": String(i === active), class: C.option + (i === active ? " is-active " + C.optionActive : "") }, highlighted(s, field.value));
         item.addEventListener("mousedown", (e) => e.preventDefault()); // keep the focus in the box
         item.addEventListener("click", () => send(s));
-        item.addEventListener("mouseenter", () => {
-          active = i;
-          drawList();
-        });
+        // only the highlight moves: redrawing the list here would swap the item under the pointer for a
+        // copy, and the browser drops a click (or a tap) that starts on one and ends on the other
+        item.addEventListener("mouseenter", () => markActive(i));
         list.appendChild(item);
       });
       if (open && active >= 0) field.setAttribute("aria-activedescendant", list.id + "-" + active);
+    }
+
+    function markActive(i) {
+      active = i;
+      const activeClasses = ("is-active " + C.optionActive).split(/\s+/).filter(Boolean);
+      Array.from(list.children).forEach((item, n) => {
+        item.setAttribute("aria-selected", String(n === i));
+        activeClasses.forEach((name) => item.classList.toggle(name, n === i));
+      });
+      if (i >= 0) field.setAttribute("aria-activedescendant", list.id + "-" + i);
+      else field.removeAttribute("aria-activedescendant");
     }
 
     function close() {
@@ -690,9 +700,9 @@
         event.preventDefault();
         // -1 is "nothing picked" (Enter sends what was typed); the arrows cycle through it
         const last = suggestions.length - 1;
-        if (event.key === "ArrowDown") active = active >= last ? -1 : active + 1;
-        else active = active <= -1 ? last : active - 1;
-        drawList();
+        markActive(event.key === "ArrowDown" ? (active >= last ? -1 : active + 1) : (active <= -1 ? last : active - 1));
+        const item = list.children[active];
+        if (item && item.scrollIntoView) item.scrollIntoView({ block: "nearest" });
         return;
       }
       if (isOpen() && event.key === "Escape") {

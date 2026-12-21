@@ -85,6 +85,26 @@ test("suggests questions while typing and asks the picked one", async ({ page })
   await expect(list).toBeHidden();
 });
 
+test("a suggestion shown while typing can be clicked, or tapped on a phone", async ({ page }, info) => {
+  await page.goto("/");
+  const box = page.getByLabel("Ask a question about AAACET");
+  await box.pressSequentially("hos", { delay: 20 });
+  const option = page.getByRole("listbox", { name: "Suggested questions" }).getByRole("option").nth(1);
+  const picked = ((await option.textContent()) ?? "").trim();
+  const b = await option.boundingBox();
+  if (info.project.name === "mobile") {
+    await option.tap();
+  } else {
+    // a real hand: the pointer moves onto the item (it lights up) and a little while pressed
+    await page.mouse.move(b.x + 20, b.y + b.height / 2, { steps: 5 });
+    await page.mouse.down();
+    await page.mouse.move(b.x + 26, b.y + b.height / 2 + 1);
+    await page.mouse.up();
+  }
+  await expect(page.locator(".message--user").last()).toContainText(picked);
+  await expect(box).toHaveValue("");
+});
+
 test("table facts are answered with a clickable citation", async ({ page }) => {
   await page.goto("/");
   await ask(page, "What is the tuition fee for B.Tech Data Science?");
