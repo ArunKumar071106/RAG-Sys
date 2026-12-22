@@ -14,7 +14,8 @@ class RawPage(BaseModel):
     status: int
     content_type: str = "text/html"
     html: str = ""
-    text: str = ""  # used for PDFs (already extracted)
+    text: str = ""  # used for PDFs (already extracted); a form feed between pages
+    pdf_file: str = ""  # a PDF with scanned pages, kept in raw/pdf for the extraction stage to read with OCR
     title: str = ""
     depth: int = 0
     fetched_at: str = ""

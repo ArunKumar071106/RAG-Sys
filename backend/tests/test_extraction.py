@@ -316,3 +316,108 @@ def test_a_form_to_fill_becomes_a_link_to_its_page():
     texts = [b.text for b in doc.blocks]
     assert "[Fill in the form on the official website](https://college.example/admission/online-admission/)" in texts
     assert sum("Fill in the form" in t for t in texts) == 1  # a search box is not a form to fill in
+
+
+# ---------------------------------------------------------------- PDFs
+def _scan(tmp_path, *texts) -> bytes:
+    """A PDF of photographed pages: images only, no text layer."""
+    import io
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    pages = []
+    for text in texts:
+        image = Image.new("RGB", (1190, 1684), "white")
+        ImageDraw.Draw(image).multiline_text((90, 120), text, fill="black", font=ImageFont.load_default(40), spacing=24)
+        pages.append(image)
+    out = io.BytesIO()
+    pages[0].save(out, "PDF", save_all=True, append_images=pages[1:], resolution=144)
+    return out.getvalue()
+
+
+class _CountingOcr:
+    name = "fake"
+
+    def __init__(self, text="Establishmentof Anti-Ragging Squad\nDr. M. Sekar Principal 8124011542"):
+        self.text, self.calls = text, 0
+
+    def read(self, path):
+        from rag.images.ocr import OcrResult
+
+        self.calls += 1
+        assert path.exists()
+        return OcrResult(self.text, 0.9)
+
+
+def test_scanned_pdfs_are_read_once_and_become_documents(settings, tmp_path, monkeypatch):
+    from rag.extraction import pdf, stage
+    from rag.images import ocr as ocr_module
+    from rag.models import RawPage
+    from rag.utils import write_jsonl
+
+    data = _scan(tmp_path, "one", "two")
+    pages = pdf.read_pages(data)
+    assert pages == ["", ""] and pdf.scanned_pages(pages) == [0, 1]
+    engine = _CountingOcr()
+    monkeypatch.setattr(ocr_module, "get_ocr_engine", lambda *a: engine)
+    settings.ensure_dirs()
+    html = RawPage(url="https://c.example/", status=200,
+                   html="<html><body><h1>Cells</h1>" + "<p>The establishment of a committee.</p>" * 3 + "</body></html>")
+    scan = RawPage(url="https://c.example/SQUAD.pdf", status=200, content_type="application/pdf",
+                   text=pdf.PAGE_BREAK.join(pages), pdf_file=pdf.scan_name(data))
+    write_jsonl(settings.pages_file, [html, scan])
+    kept = settings.scans_dir / scan.pdf_file
+    for _ in range(2):  # the next month the same file comes again: nothing to read
+        settings.scans_dir.mkdir(parents=True, exist_ok=True)
+        kept.write_bytes(data)
+        docs = stage.run_extraction(settings)
+        text = next(d for d in docs if d.url.endswith("SQUAD.pdf")).blocks[1].text
+        assert "8124011542" in text and engine.calls == 2 and not kept.exists()
+    stage.run_extraction(settings)  # indexed again without a crawl: the file is gone, its text is not
+    assert engine.calls == 2 and "8124011542" in settings.documents_file.read_text(encoding="utf-8")
+
+
+def test_scans_left_when_the_time_is_up_are_kept_for_the_next_run(tmp_path):
+    from rag.extraction.pdf import PdfOcr
+
+    path = tmp_path / "a.pdf"
+    path.write_bytes(_scan(tmp_path, "one"))
+    late = PdfOcr(_CountingOcr(), tmp_path / "cache", max_minutes=-1)
+    assert late.read(path, [""]) == [""] and late.unfinished == ["a.pdf"] and path.exists()
+
+
+def test_words_glued_by_ocr_are_split_and_names_are_not():
+    from rag.extraction.pdf import WordSplitter
+
+    fix = WordSplitter(["The establishment of the committee with reference to the institute, assistant professor"] * 3).fix
+    assert fix("Establishmentof SC/STCommittee") == "Establishment of SC/ST Committee"
+    assert fix("Withreference tothe AssistantProfessor") == "With reference to the Assistant Professor"
+    same = "Kalaiselvi Chandrabose Vigneshwaran PhD senthilkumar_c@aaacet.ac.in www.committeeof.example"
+    assert fix(same) == same
+
+
+def test_a_syllabus_keeps_the_course_name_with_its_units():
+    from rag.extraction.pdf import pdf_blocks
+
+    names = ["DATA STRUCTURES", "OPERATING SYSTEMS", "COMPUTER NETWORKS", "MACHINE LEARNING", "WEB TECHNOLOGY"]
+    blocks = pdf_blocks([f"CS33{n}1 {name} L T P C\nUNIT I BASICS OF {name}\nTopic {name.lower()} explained.\n" + "Lists, stacks and queues are studied.\n" * 6
+                         for n, name in enumerate(names, 1)], "Syllabus")
+    unit = next(b for b in blocks if "Topic computer networks" in b.text)
+    assert unit.heading_path == ["Syllabus", "CS3331 COMPUTER NETWORKS"] and "UNIT I" in unit.text
+
+
+def test_pdf_headings_split_a_document_and_page_headers_go():
+    from rag.extraction.pdf import pdf_blocks
+
+    pages = [f"AAA COLLEGE OF ENGINEERING\nHANDBOOK HEADER LINE\n{body}\n{n}" for n, body in enumerate([
+        "DRESS CODE\nStudents wear formal dress.", "3.10. Anti Ragging Squad\nThe squad visits hostels.",
+        "CS3491 ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING L T P C\nThe main objectives are listed.",
+        "NAMES\nARUN KUMAR SELVAM\nPRIYA DHARSHINI RAMESH\nKAVIN PRASATH MURUGAN\nThese students won."], 1)]
+    blocks = pdf_blocks(pages, "Handbook")
+    headings = [b.text for b in blocks if b.type == "heading"]
+    assert "DRESS CODE" in headings and "3.10. Anti Ragging Squad" in headings
+    assert any(h.startswith("CS3491 ARTIFICIAL") for h in headings)
+    text = "\n".join(b.text for b in blocks)
+    assert text.count("HANDBOOK HEADER LINE") == 1  # a page header is kept once
+    assert "PRIYA DHARSHINI RAMESH" in text and "PRIYA DHARSHINI RAMESH" not in headings
+    assert next(b for b in blocks if "formal dress" in b.text).heading_path == ["Handbook", "DRESS CODE"]

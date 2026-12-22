@@ -661,14 +661,12 @@ def _dedupe_images(images: list[ImageRef]) -> list[ImageRef]:
 
 
 def extract_pdf_text(text: str, url: str, title: str, fetched_at: str = "") -> PageDocument:
-    """Wrap text extracted from a PDF as a document (paragraph blocks)."""
+    """Wrap text extracted from a PDF as a document, under the headings found in it."""
+    from rag.extraction.pdf import PAGE_BREAK, pdf_blocks
+
     url = normalize_url(url)
     title = title or _humanize_filename(filename_from_url(url)) or url
-    blocks: list[Block] = [Block(type="heading", text=title, level=1, heading_path=[title])]
-    for para in re.split(r"\n\s*\n", clean_text(text)):
-        para = para.strip()
-        if para and re.search(r"\w", para):
-            blocks.append(Block(type="text", text=para, heading_path=[title]))
+    blocks = pdf_blocks([clean_text(page) for page in text.split(PAGE_BREAK)], title)
     content = "\n".join(b.text for b in blocks)
     return PageDocument(
         doc_id=short_id(url),

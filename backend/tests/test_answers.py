@@ -711,3 +711,24 @@ def test_source_previews_are_plain_text():
                            heading_path=["Online Admission"], score=1,
                            text="### Online Admission\nPlease fill the form below.\n[Fill in the form on the official website](https://c.example/admission/online-admission/)")
     assert source_out(1, chunk).snippet == "Online Admission Please fill the form below. Fill in the form on the official website"
+
+
+async def test_no_answer_in_the_best_chunks_searches_wider_once(services):
+    class Answers(FakeLLM):  # the question's rewriting for the search is not an answer
+        async def generate(self, system, messages):
+            if system != SYSTEM_PROMPT:
+                return LLMAnswer(text="library timings", model="fake")
+            self.calls.append(messages)
+            found = self.reply and len(self.calls) > 1
+            return LLMAnswer(text=self.reply if found else NO_ANSWER_MARKER, model="fake")
+
+    llm = Answers("It is open till 8:00 PM [S1].")
+    answers = AnswerService(services.retriever, llm, top_k=1)
+    result = await answers.answer("library timings")
+    assert result.mode == "llm" and "8:00 PM" in result.answer and result.sources and len(llm.calls) == 2
+    first, second = (str(messages).count("<source id=") for messages in llm.calls)
+    assert second > first
+
+    still = Answers()
+    result = await AnswerService(services.retriever, still, top_k=1).answer("library timings")
+    assert result.mode == "no_answer" and len(still.calls) == 2  # once more, not for ever

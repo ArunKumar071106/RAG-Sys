@@ -8,13 +8,14 @@
 
 from __future__ import annotations
 
-import io
 import logging
 import re
+from pathlib import Path
 
 import scrapy
 from scrapy.http import Response, TextResponse
 
+from rag.extraction.pdf import PAGE_BREAK, metadata_title, read_pages, scan_name, scanned_pages
 from rag.utils import is_allowed_host, normalize_url, utc_now
 
 log = logging.getLogger(__name__)
@@ -39,13 +40,15 @@ class AaacetSpider(scrapy.Spider):
 
     def __init__(self, start_urls: list[str], allowed_domains: list[str], max_pages: int = 3000,
                  include_pdfs: bool = True, max_pdf_bytes: int = 15 * 1024 * 1024, use_sitemaps: bool = True,
-                 follow_links: bool = True, **kwargs):
+                 follow_links: bool = True, pdf_max_pages: int = 500, scans_dir: str | Path | None = None, **kwargs):
         super().__init__(**kwargs)
         self.start_urls = start_urls
         self.allowed_domains = allowed_domains
         self.max_pages = max_pages
         self.include_pdfs = include_pdfs
         self.max_pdf_bytes = max_pdf_bytes
+        self.pdf_max_pages = pdf_max_pages
+        self.scans_dir = Path(scans_dir) if scans_dir else None  # where PDFs with scanned pages are kept; None: skip them
         self.use_sitemaps = use_sitemaps
         self.follow_links = follow_links
         self.pages_seen = 0
@@ -151,30 +154,38 @@ class AaacetSpider(scrapy.Spider):
                 continue
             next_url = normalize_url(href, response.url)
             if self._should_follow(next_url):
-                yield response.follow(next_url, callback=self.parse, meta={"depth": depth + 1})
+                meta = {"depth": depth + 1}
+                if next_url.split("?", 1)[0].lower().endswith(".pdf"):
+                    meta["download_timeout"] = 180  # a 30 MB report from a slow website
+                yield response.follow(next_url, callback=self.parse, meta=meta)
 
     def _pdf_item(self, response: Response, url: str, depth: int) -> dict | None:
-        if not self.include_pdfs or len(response.body) > self.max_pdf_bytes:
+        if not self.include_pdfs:
+            return None
+        if len(response.body) > self.max_pdf_bytes:
+            log.warning("Skipped PDF %s: %.0f MB is over the limit", url, len(response.body) / 1024 / 1024)
             return None
         try:
-            from pypdf import PdfReader
-
-            reader = PdfReader(io.BytesIO(response.body))
-            text = "\n\n".join((page.extract_text() or "") for page in reader.pages[:60])
-            title = ""
-            if reader.metadata and reader.metadata.title:
-                title = str(reader.metadata.title)
+            pages = read_pages(response.body, self.pdf_max_pages)
+            title = metadata_title(response.body)
         except Exception as exc:  # corrupt / encrypted PDFs
             log.warning("Could not read PDF %s: %s", url, exc)
             return None
-        if not text.strip():
-            return None  # scanned PDFs without a text layer are skipped
+        pdf_file = ""
+        if self.scans_dir and scanned_pages(pages):
+            # reading scans takes seconds a page: the extraction stage does it, not the crawl
+            pdf_file = scan_name(response.body)
+            self.scans_dir.mkdir(parents=True, exist_ok=True)
+            (self.scans_dir / pdf_file).write_bytes(response.body)
+        if not any(pages) and not pdf_file:
+            return None
         return {
             "url": url,
             "status": response.status,
             "content_type": "application/pdf",
             "html": "",
-            "text": text,
+            "text": PAGE_BREAK.join(pages),
+            "pdf_file": pdf_file,
             "title": title,
             "depth": depth,
             "fetched_at": utc_now(),

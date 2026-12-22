@@ -89,7 +89,7 @@ flowchart LR
    knows Indian academic abbreviations (B.E., Ph.D., Rs., Dr., …).
 4. Tables are split only on row boundaries, and every piece repeats the header, so a row such as
    `Programme: B.Tech | Fee: Rs. 60,000` is never cut.
-5. Consecutive pieces overlap by whole sentences (default 100 tokens; chunks default to 650 tokens, both configurable).
+5. Consecutive pieces overlap by whole sentences (default 80 tokens; chunks default to 450 tokens, both configurable).
 6. Each chunk stores its ID, text, page title, heading path, source URL, document ID, content hash, token count and
    duplicate URLs. Identical chunks found on several pages are stored once.
 

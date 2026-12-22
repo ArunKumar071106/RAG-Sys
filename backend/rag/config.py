@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     # ---- crawling ------------------------------------------------------
     crawl_start_urls: CsvList = ["https://aaaenggcoll.ac.in/"]
     crawl_allowed_domains: CsvList = ["aaaenggcoll.ac.in", "www.aaaenggcoll.ac.in"]
-    crawl_max_pages: int = 3000
+    crawl_max_pages: int = 5000
     crawl_use_sitemaps: bool = True  # seed from robots.txt / wp-sitemap.xml sitemaps
     crawl_max_depth: int = 4
     crawl_delay_seconds: float = 1.0
@@ -42,11 +42,17 @@ class Settings(BaseSettings):
     crawl_user_agent: str = "AAACET-RAG-Bot/1.0 (+educational chatbot indexer)"
     crawl_obey_robots: bool = True
     crawl_include_pdfs: bool = True
-    crawl_max_pdf_bytes: int = 15 * 1024 * 1024
+    crawl_max_pdf_bytes: int = 60 * 1024 * 1024
+    crawl_pdf_max_pages: int = Field(default=500, ge=1)  # pages read of one PDF (a department's syllabus has over 400)
+    # Scanned PDFs (photos of paper: signed notices, committee lists) are read with OCR_ENGINE, about 2 s a page. What was
+    # read is kept, so the next refresh only reads new files; a run out of time continues at the next one.
+    pdf_ocr_max_pages: int = Field(default=40, ge=0)  # scanned pages read of one PDF; 0 = skip scanned PDFs
+    pdf_ocr_max_minutes: float = Field(default=120, ge=0)
 
     # ---- chunking ------------------------------------------------------
-    chunk_size_tokens: int = 650
-    chunk_overlap_tokens: int = 100
+    # bge-small reads the first 512 tokens of a chunk: what comes after is not found by meaning, only by its words
+    chunk_size_tokens: int = 450
+    chunk_overlap_tokens: int = 80
     chunk_min_tokens: int = 40
     boilerplate_page_ratio: float = 0.5
 
@@ -84,7 +90,8 @@ class Settings(BaseSettings):
     qdrant_image_collection: str = "aaacet_images"
 
     # ---- retrieval -----------------------------------------------------
-    retrieval_top_k: int = 6
+    retrieval_top_k: int = 18
+    retry_top_k: int = Field(default=40, ge=0)  # the AI finds no answer: search once more, this wide; 0 = off
     semantic_candidates: int = 30
     bm25_candidates: int = 30
     rrf_k: int = 60
@@ -239,7 +246,7 @@ class Settings(BaseSettings):
     @field_validator("chunk_overlap_tokens")
     @classmethod
     def _overlap_smaller_than_chunk(cls, value: int, info) -> int:
-        size = info.data.get("chunk_size_tokens", 650)
+        size = info.data.get("chunk_size_tokens", 450)
         if value >= size:
             raise ValueError("chunk_overlap_tokens must be smaller than chunk_size_tokens")
         return value
@@ -268,6 +275,14 @@ class Settings(BaseSettings):
     @property
     def pages_file(self) -> Path:
         return self.raw_dir / "pages.jsonl"
+
+    @property
+    def scans_dir(self) -> Path:
+        return self.raw_dir / "pdf"
+
+    @property
+    def pdf_ocr_cache_dir(self) -> Path:
+        return self.data_dir / "cache" / "pdf_ocr"
 
     @property
     def documents_file(self) -> Path:

@@ -380,6 +380,11 @@ class HybridRetriever:
                                   heading_path=part.heading_path, text=part.text, score=top.score)
         return [overview, *chunks]
 
+    def complete(self, chunks: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        """The search results with what an answer needs around them: the section's overview, the other
+        tables and the rest of a long table."""
+        return self.expand_section(self.with_sibling_tables(self.with_parent_overview(chunks)))
+
     def expand_section(self, chunks: list[RetrievedChunk], max_chunks: int | None = None,
                        max_sections: int = 2) -> list[RetrievedChunk]:
         """Complete the sections the results point at, in page order.

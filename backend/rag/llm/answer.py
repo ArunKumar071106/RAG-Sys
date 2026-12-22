@@ -49,6 +49,7 @@ _FOLLOWUP_RE = re.compile(
 
 HISTORY_TURN_CHARS = 2000  # what a prompt uses of each earlier turn
 REWRITE_SECONDS = 15.0  # rewriting a follow-up for searching; skipped when slower
+SECOND_LOOK_SECONDS = 15.0  # the least time worth starting a second look with
 ANSWER_BUDGET_SECONDS = 80.0  # a whole answer, under the browser's 90 s (chatTimeoutMs in frontend/js/config.js)
 
 
@@ -312,6 +313,31 @@ class AnswerService:
         result.translatable = self.llm is not None and result.mode != "extractive" and not is_english(result.answer)
         return result
 
+    @staticmethod
+    def _no_answer(raw: str) -> bool:
+        return not raw.strip() or raw.lstrip().startswith(NO_ANSWER_MARKER)
+
+    async def _second_look(self, question: str, query: str, history: list[ChatTurn], seen: list, images: list,
+                           left: float) -> tuple[list, str] | None:
+        """The model found no answer in the best chunks: ask once more with a wider search, so a page ranked
+        25th still answers. None when there is nothing more to read, no time, or still no answer."""
+        top_k = self.retriever.settings.retry_top_k
+        if top_k <= self.top_k or left < SECOND_LOOK_SECONDS:
+            return None
+        try:
+            wide = await asyncio.to_thread(self.retriever.search_text, query, top_k)
+            chunks = self.retriever.complete(wide.chunks)
+            if {c.chunk_id for c in chunks} <= {c.chunk_id for c in seen}:
+                return None
+            result = await self._generate(SYSTEM_PROMPT, self._messages(question, build_context(chunks, images), history),
+                                          limit=left - 2)
+        except LLMUnavailable as exc:
+            log.warning("No second look for an answer: %s", exc)
+            return None
+        found = not result.refused and not self._no_answer(result.text)
+        log.info("Second look with %d chunks: %s", len(chunks), "answered" if found else "still no answer")
+        return (chunks, result.text) if found else None
+
     async def _answer(self, question: str, history: list[ChatTurn]) -> ChatResult:
         timings: dict[str, int] = {}
         t0 = time.perf_counter()
@@ -327,14 +353,7 @@ class AnswerService:
         if not text.chunks:
             return ChatResult(answer=NO_ANSWER_TEXT, mode="no_answer", insufficient_evidence=True, notice=language_notice,
                               timings_ms=timings)
-        text.chunks = self.retriever.expand_section(
-            self.retriever.with_sibling_tables(self.retriever.with_parent_overview(text.chunks)))
-
-        sources_all = [source_out(i, c) for i, c in enumerate(text.chunks, start=1)]
-        images_all = [image_out(i, im) for i, im in enumerate(images, start=1)]
-        allowed_urls = ({c.url for c in text.chunks} | {im.url for im in images} | {im.source_page for im in images}
-                        # links the website gives in the text: the online application form, a brochure, a photo
-                        | {m.group(2) for c in text.chunks for m in MD_LINK_RE.finditer(c.text)})
+        text.chunks = self.retriever.complete(text.chunks)
 
         notice = ""
         model = ""
@@ -354,6 +373,11 @@ class AnswerService:
                                       "facilities or other college information.", mode="no_answer", insufficient_evidence=True,
                                       model=model, timings_ms=timings)
                 raw = result.text
+                if self._no_answer(raw):
+                    wider = await self._second_look(question, query, history, text.chunks, images,
+                                                    ANSWER_BUDGET_SECONDS - (time.perf_counter() - t0))
+                    if wider:
+                        text.chunks, raw = wider
             except LLMUnavailable as exc:
                 log.warning("LLM unavailable, falling back to extractive answer: %s", exc)
                 notice = "The AI answer service is temporarily unavailable, so this answer quotes the official website directly."
@@ -368,7 +392,13 @@ class AnswerService:
                                          **({"max_sources": 1, "budget": 4} if _WANTS_IMAGES_RE.search(question) and images else {}))
         timings["generation"] = int((time.perf_counter() - t1) * 1000)
 
-        if not raw.strip() or raw.lstrip().startswith(NO_ANSWER_MARKER):
+        sources_all = [source_out(i, c) for i, c in enumerate(text.chunks, start=1)]
+        images_all = [image_out(i, im) for i, im in enumerate(images, start=1)]
+        allowed_urls = ({c.url for c in text.chunks} | {im.url for im in images} | {im.source_page for im in images}
+                        # links the website gives in the text: the online application form, a brochure, a photo
+                        | {m.group(2) for c in text.chunks for m in MD_LINK_RE.finditer(c.text)})
+
+        if self._no_answer(raw):
             # the model's own "not covered" sentence is in the question's language
             said = raw.replace(NO_ANSWER_MARKER, "").strip() if mode == "llm" and not is_english(question) else ""
             return ChatResult(answer=said or NO_ANSWER_TEXT, mode="no_answer", insufficient_evidence=True,

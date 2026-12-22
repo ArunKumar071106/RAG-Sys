@@ -134,6 +134,8 @@ def run_crawl(settings: Settings | None = None, urls: list[str] | None = None) -
         max_pages=settings.crawl_max_pages,
         include_pdfs=settings.crawl_include_pdfs,
         max_pdf_bytes=settings.crawl_max_pdf_bytes,
+        pdf_max_pages=settings.crawl_pdf_max_pages,
+        scans_dir=settings.scans_dir if settings.ocr_engine != "none" and settings.pdf_ocr_max_pages else None,
         use_sitemaps=settings.crawl_use_sitemaps and not urls,
         follow_links=not urls,
     )
