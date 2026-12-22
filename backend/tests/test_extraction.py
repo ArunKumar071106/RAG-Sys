@@ -1,3 +1,5 @@
+import time
+
 from rag.extraction.boilerplate import drop_duplicate_documents, remove_repeated_blocks
 from rag.extraction.html_extractor import extract_html, extract_pdf_text
 
@@ -394,6 +396,10 @@ def test_words_glued_by_ocr_are_split_and_names_are_not():
     assert fix("Withreference tothe AssistantProfessor") == "With reference to the Assistant Professor"
     same = "Kalaiselvi Chandrabose Vigneshwaran PhD senthilkumar_c@aaacet.ac.in www.committeeof.example"
     assert fix(same) == same
+    started = time.perf_counter()
+    for odd in ("a/" * 10_000, "." * 20_000, "_" * 20_000):  # OCR of a ruled form: no endless search
+        assert fix(odd) == odd
+    assert time.perf_counter() - started < 1
 
 
 def test_a_syllabus_keeps_the_course_name_with_its_units():

@@ -55,7 +55,9 @@ def run_extraction(settings: Settings) -> list[PageDocument]:
         if any(b.type != "heading" for b in doc.blocks):
             docs.append(doc)
 
-    for page in read_jsonl(settings.pages_file, RawPage):
+    for number, page in enumerate(read_jsonl(settings.pages_file, RawPage), 1):
+        if number % 250 == 0:
+            log.info("Extracting: %d pages read", number)
         if page.status >= 400:
             continue
         try:

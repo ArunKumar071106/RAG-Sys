@@ -187,9 +187,13 @@ class WordSplitter:
         return " ".join(self._parts(word) or [word])
 
     def fix(self, text: str) -> str:
-        # not inside e-mail and web addresses
-        return re.sub(r"\S*[@/]\S*\.\S+|www\.\S+|\S+@\S*|[A-Za-z]{5,}",
-                      lambda m: self._fix(m) if m.group(0).isalpha() else m.group(0), text)
+        def token(match: re.Match) -> str:
+            part = match.group(0)
+            if "@" in part or part.startswith("www.") or ("/" in part and "." in part):
+                return part  # not inside e-mail and web addresses
+            return re.sub(r"[A-Za-z]{5,}", self._fix, part)
+
+        return re.sub(r"\S+", token, text)
 
 
 # ------------------------------------------------------------------ headings
