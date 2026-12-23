@@ -50,34 +50,59 @@
     listeners.forEach((fn) => fn(current()));
   }
 
-  /** Check the name and number here first, so most mistakes are shown without a round trip. */
-  function validate(name, phone) {
-    const t = A.i18n ? A.i18n.t : (k) => k;
-    const cleanName = String(name || "").replace(/\s+/g, " ").trim();
-    let digits = String(phone || "").replace(/[\s()-]/g, "");
-    if (digits.startsWith("+91")) digits = digits.slice(3);
-    else if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
-    else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
-    const errors = {};
-    if (cleanName.length < 2 || cleanName.length > 60 || /[\d<>{}[\]@#$%^&*_=+|\\/~`"!?;:]/.test(cleanName)) errors.name = t("loginNameError");
-    if (!/^[6-9]\d{9}$/.test(digits)) errors.phone = t("loginPhoneError");
-    return { name: cleanName, phone: digits, errors: errors };
+  /** A number typed or pasted with a country code ("+971 50 123 4567") -> [code, the rest]. */
+  function splitCountry(phone, codes) {
+    const typed = String(phone || "").replace(/[\s().-]/g, "").replace(/^00/, "+");
+    const code = codes.find((c) => typed.startsWith(c));
+    return code ? [code, typed.slice(code.length)] : null;
   }
 
+  /**
+   * Check the name and number here first, so most mistakes are shown without a round trip. Made-up names
+   * and numbers are found by the server (backend/rag/visitor_checks.py), which checks everything again.
+   */
+  function validate(name, phone, country) {
+    const t = A.i18n ? A.i18n.t : (k) => k;
+    const cleanName = String(name || "").replace(/\s+/g, " ").trim();
+    const code = country || "+91";
+    let digits = String(phone || "").replace(/[\s().-]/g, "").replace(/^00/, "+");
+    if (digits.startsWith(code)) digits = digits.slice(code.length);
+    else if (code === "+91" && digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+    digits = digits.replace(/^0/, "");
+    const errors = {};
+    if (cleanName.length < 2 || cleanName.length > 60 || /[\d<>{}[\]@#$%^&*_=+|\\/~`"!?;:]/.test(cleanName)) errors.name = t("loginNameError");
+    if (code === "+91" && !/^[6-9]\d{9}$/.test(digits)) errors.phone = t("loginPhoneError");
+    else if (!/^\d{7,10}$/.test(digits)) errors.phone = t("loginPhoneCountry");
+    return { name: cleanName, phone: code + " " + digits, errors: errors };
+  }
+
+  const REASONS = {
+    name: { letters: "loginNameError", random: "loginNameRandom" },
+    phone: { number: "loginPhoneError", country: "loginPhoneCountry", random: "loginPhoneRandom" },
+  };
+
+  /** Throws an Error to show; error.field ("name", "phone") says which box it belongs to. */
   async function signIn(name, phone) {
-    const response = await fetch(A.api.apiUrl("/api/users"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: name, phone: phone }),
-    });
+    let response;
+    try {
+      response = await fetch(A.api.apiUrl("/api/users"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name, phone: phone }),
+      });
+    } catch (e) {
+      throw new Error(A.i18n.t("loginFailed")); // offline, or the server cannot be reached
+    }
     if (!response.ok) {
-      let detail = "";
+      let body = {};
       try {
-        detail = (await response.json()).detail;
+        body = (await response.json()) || {};
       } catch (e) {
         /* not JSON */
       }
-      const error = new Error(typeof detail === "string" && detail ? detail : A.i18n.t("loginFailed"));
+      const key = (REASONS[body.field] || {})[body.reason];
+      const error = new Error(key ? A.i18n.t(key) : typeof body.detail === "string" && body.detail ? body.detail : A.i18n.t("loginFailed"));
+      if (key) error.field = body.field;
       error.status = response.status;
       throw error;
     }
@@ -116,6 +141,7 @@
     current: current,
     token: () => (current() || {}).token || "",
     validate: validate,
+    splitCountry: splitCountry,
     signIn: signIn,
     signOut: signOut,
     onChange: (fn) => listeners.push(fn),

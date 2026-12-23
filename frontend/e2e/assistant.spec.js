@@ -35,7 +35,7 @@ test("welcome screen", async ({ page }, info) => {
   if (info.project.name === "mobile") await expect(page.getByRole("heading", { level: 1, name: "Arivazhai" })).toBeAttached();
   else await expect(page.getByRole("heading", { level: 1, name: "Arivazhai" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Arivazhai", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Vanakkam, Test Parent" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vanakkam, Meena Kumari" })).toBeVisible();
   await expect(page.getByText(/^I'm Arivazhai, the AAACET admission assistant/)).toBeVisible();
   await expect(page.getByRole("button", { name: "How do I apply for admission online?" })).toBeVisible();
   await expectNoHorizontalScroll(page);
@@ -161,7 +161,7 @@ test("phones: the chat fills the screen and the menu button opens admission help
   await expect(panel).toBeHidden();
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(panel).toBeVisible();
-  await expect(panel.getByText("Chatting as Test Parent")).toBeVisible();
+  await expect(panel.getByText("Chatting as Meena Kumari")).toBeVisible();
   await expect(panel.getByRole("link", { name: "Apply for admission" })).toBeVisible();
   await expect(panel.getByRole("navigation", { name: "College website" }).getByRole("link", { name: "Admissions" })).toBeAttached();
   await page.waitForTimeout(300); // the slide-in

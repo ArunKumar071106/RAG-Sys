@@ -238,8 +238,9 @@ scripts\build_css.cmd               # Windows
 `css/tailwind.css` is committed, so running or hosting the page needs no build.
 
 ### Visitors, the admin panel and the dashboard
-* **Signing in to chat:** the chat first asks for a name and a mobile number (Indian, 10 digits; checked on the page
-  and on the server). `POST /api/users` saves the visitor as a row of `DATA_DIR/admin/users.xlsx` (name, phone, first and
+* **Signing in to chat:** the chat first asks for a name and a mobile number with its country code (+91 unless another is
+  chosen; the countries are in `backend/rag/visitor_checks.py` and `#login-country`). Letters hit at random, words that are
+  not names and made-up numbers (9999999999) are refused by the server; it cannot prove that a number is the visitor's. `POST /api/users` saves the visitor as a row of `DATA_DIR/admin/users.xlsx` (name, phone, first and
   last visit, visits, questions asked) and returns a signed token (`DATA_DIR/admin/secret.key`); every question carries it
   (`X-Arivazhai-User`) and `/api/chat` refuses questions without it (`LOGIN_REQUIRED=true`). The page keeps the name and
   token, never the number. "Not you?" signs out.

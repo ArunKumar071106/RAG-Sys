@@ -221,8 +221,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         """Name and mobile number before chatting; saved in DATA_DIR/admin/users.xlsx (admin only)."""
         try:
             user = users.register(body.name, body.phone)
-        except InvalidUser as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except InvalidUser as exc:  # field and reason: the page shows it at the right box, in its language
+            return JSONResponse({"detail": str(exc), "field": exc.field, "reason": exc.reason}, status_code=422)
         return {"token": user["token"], "name": user["name"]}
 
     @app.get("/api/answers/{answer_id}", response_class=HTMLResponse)

@@ -47,11 +47,11 @@ describe("signing in", () => {
     expect($("#login-phone").getAttribute("aria-invalid")).toBe("true");
     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/api/users"), expect.anything());
 
-    signInWith("Arun Kumar", "+91 98765 43210");
+    signInWith("Arun Kumar", "+91 98765 12340");
     await flush();
     await flush();
     const [, init] = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/users"));
-    expect(JSON.parse(init.body)).toEqual({ name: "Arun Kumar", phone: "9876543210" });
+    expect(JSON.parse(init.body)).toEqual({ name: "Arun Kumar", phone: "+91 9876512340" });
     expect(section().classList.contains("is-signed-out")).toBe(false);
     expect($(".chat__name").textContent).toBe("Arun Kumar");
     expect(JSON.parse(window.localStorage.getItem("arivazhai-user"))).toEqual({ name: "Arun Kumar", token: "0123456789abcdef.signature" });
@@ -61,6 +61,40 @@ describe("signing in", () => {
     await flush();
     const [, chatInit] = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/chat"));
     expect(chatInit.headers["X-Arivazhai-User"]).toBe("0123456789abcdef.signature");
+  });
+
+  it("shows what the server finds wrong at its own box, until it is changed", async () => {
+    loadPage(vi.fn(() => Promise.resolve(jsonResponse({ detail: "no", field: "name", reason: "random" }, 422))));
+    signInWith("asdfgh", "9876512340");
+    await flush();
+    await flush();
+    expect(section().classList.contains("is-signed-out")).toBe(true);
+    expect($("#login-name-error").textContent).toContain("real name");
+    expect($(".chat-login__status").textContent).toBe("");
+    $("#login-name").dispatchEvent(new Event("input", { bubbles: true }));
+    expect($("#login-name-error").hidden).toBe(true);
+  });
+
+  it("adds the country code, and finds it in a pasted number", async () => {
+    const fetchMock = backend();
+    loadPage(fetchMock);
+    expect($("#login-country").value).toBe("+91");
+    $("#login-phone").value = "+971 50 123 9876x";
+    $("#login-phone").dispatchEvent(new Event("input", { bubbles: true }));
+    expect([$("#login-country").value, $("#login-phone").value]).toEqual(["+971", "501239876"]);
+    signInWith("Meena", $("#login-phone").value);
+    await flush();
+    const [, init] = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/users"));
+    expect(JSON.parse(init.body).phone).toBe("+971 501239876");
+  });
+
+  it("says so in plain words when the server cannot be reached", async () => {
+    loadPage(vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
+    signInWith("Meena", "9876512340");
+    await flush();
+    await flush();
+    expect($(".chat-login__status").textContent).toContain("check your connection");
+    expect($(".chat-login__submit").disabled).toBe(false);
   });
 
   it("asks again when the server no longer knows the visitor", async () => {

@@ -102,10 +102,28 @@
             <input id="login-name" name="name" class="min-h-12 rounded-xl border-2 border-field bg-white px-3.5 font-normal text-ink focus-visible:border-navy aria-[invalid=true]:border-danger" type="text" autocomplete="name" maxlength="60" required aria-describedby="login-name-error">
           </label>
           <p id="login-name-error" class="-mt-2 mb-0 text-[0.85rem] text-danger-text" hidden></p>
-          <label class="flex flex-col gap-1 font-semibold text-ink" for="login-phone"><span data-i18n="loginPhone">Mobile number</span>
-            <input id="login-phone" name="phone" class="min-h-12 rounded-xl border-2 border-field bg-white px-3.5 font-normal text-ink focus-visible:border-navy aria-[invalid=true]:border-danger" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="16" required aria-describedby="login-phone-hint login-phone-error">
-            <span id="login-phone-hint" class="text-[0.8rem] font-normal text-muted" data-i18n="loginPhoneHint">10 digits, e.g. 98765 43210</span>
-          </label>
+          <div class="flex flex-col gap-1 font-semibold text-ink">
+            <label for="login-phone" data-i18n="loginPhone">Mobile number</label>
+            <div class="flex gap-2">
+              <select id="login-country" name="country" class="w-[8.5rem] shrink-0 min-h-12 rounded-xl border-2 border-field bg-white font-normal text-ink focus-visible:border-navy px-2 text-[1rem]" autocomplete="tel-country-code" aria-label="Country code" data-i18n-attr="aria-label:loginCountry">
+                <option value="+91" selected>+91 India</option>
+                <option value="+971">+971 UAE</option>
+                <option value="+966">+966 Saudi Arabia</option>
+                <option value="+974">+974 Qatar</option>
+                <option value="+965">+965 Kuwait</option>
+                <option value="+968">+968 Oman</option>
+                <option value="+973">+973 Bahrain</option>
+                <option value="+65">+65 Singapore</option>
+                <option value="+60">+60 Malaysia</option>
+                <option value="+94">+94 Sri Lanka</option>
+                <option value="+1">+1 USA / Canada</option>
+                <option value="+44">+44 UK</option>
+                <option value="+61">+61 Australia</option>
+              </select>
+              <input id="login-phone" name="phone" class="min-w-0 flex-1 min-h-12 rounded-xl border-2 border-field bg-white font-normal text-ink focus-visible:border-navy px-3.5 aria-[invalid=true]:border-danger" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" required aria-describedby="login-phone-hint login-phone-error">
+            </div>
+            <span id="login-phone-hint" class="text-[0.8rem] font-normal text-muted" data-i18n="loginPhoneHint">Choose your country code, then type the number without it.</span>
+          </div>
           <p id="login-phone-error" class="-mt-2 mb-0 text-[0.85rem] text-danger-text" hidden></p>
           <button type="submit" class="chat-login__submit min-h-12 cursor-pointer rounded-xl border-0 bg-gold px-5 font-bold text-navy-dark enabled:hover:bg-gold-dark disabled:cursor-wait disabled:opacity-60" data-i18n="loginButton">Start chatting</button>
           <p class="chat-login__status m-0 text-center text-[0.9rem] text-danger-text" role="alert"></p>

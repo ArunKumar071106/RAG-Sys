@@ -1,6 +1,6 @@
 // Shared by the Playwright specs: chatting needs a name and mobile number first (LOGIN_REQUIRED),
 // so each test signs in a visitor through the real /api/users and starts with that sign-in remembered.
-export async function signedIn(page, request, name = "Test Parent", phone = "9876543210") {
+export async function signedIn(page, request, name = "Meena Kumari", phone = "9876512345") {
   const response = await request.post("/api/users", { data: { name, phone } });
   const user = await response.json();
   await page.addInitScript((saved) => {

@@ -16,29 +16,64 @@ ADMIN = {"Authorization": "Bearer admin-secret"}
 
 
 def test_names_and_mobile_numbers_are_checked():
-    assert clean_phone("+91 98765-43210") == "9876543210"
-    assert clean_phone("09876543210") == "9876543210"
+    for typed in ("9876512340", "+91 98765-12340", "09876512340", "919876512340", "0091 98765 12340"):
+        assert clean_phone(typed) == "+91 9876512340"
+    assert clean_phone("+971 50 123 9876") == "+971 501239876" and clean_phone("+65 9123 8877") == "+65 91238877"
     assert clean_name("  Arun   Kumar ") == "Arun Kumar" and clean_name("அருண் குமார்") == "அருண் குமார்"
-    for bad in ("12345", "1234567890", "98765 4321a"):
+    for bad in ("12345", "1234567890", "98765 4321a", "+971 98765 12340", "+999 123456789", "",
+                "9999999999", "9876543210", "91234 56789", "9898989898", "7000000000"):  # made up
         with pytest.raises(InvalidUser):
             clean_phone(bad)
     for bad in ("A", "R2D2", "<script>"):
-        with pytest.raises(InvalidUser):
+        with pytest.raises(InvalidUser) as wrong:
             clean_name(bad)
+        assert (wrong.value.field, wrong.value.reason) == ("name", "letters")
+
+
+@pytest.mark.parametrize("name", [
+    "asdfgh", "qwerty", "Asdf Jkl", "hjkjhk", "aaaa", "xxx", "hahaha", "sdkjfh", "dfgdfg", "zxcv", "abc", "abcd", "lkjhg", "ababab",
+    "test", "Test User", "hello", "my name", "student", "Nothing", "admission", "good morning", "CSE", "nil", "Mr", "KRS", "a b c",
+    "மாணவர்", "ககககக"])
+def test_random_words_are_not_names(name):
+    with pytest.raises(InvalidUser) as wrong:
+        clean_name(name)
+    assert wrong.value.field == "name" and wrong.value.reason == "random"
+
+
+@pytest.mark.parametrize("name", [
+    "Om", "Sri", "Jo", "Arun K", "K.R. Selvam", "S Priya", "Mr. Arun", "Md Iqbal", "Taqdeer", "Ponmani Raja", "Ponmeena", "Lakshmi",
+    "Jyothsna", "Harshpreet", "Krishnchand", "Sathyamoorthy", "Muthulakshmi", "Armstrong", "Goldschmidt", "Anna-Maria D'Souza",
+    "Venkatanarasimharajuvaripeta", "Annan", "Baba", "Zoë", "Kuzhali", "Nguyen", "Baby", "Sunny", "Angel", "Joy", "ஸ்ரீ", "பிரியா", "मीरा"])
+def test_real_names_are_accepted(name):
+    assert clean_name(name) == name
+
+
+def test_numbers_saved_before_the_country_codes_get_one_and_stay_the_same_visitor(tmp_path):
+    from openpyxl import load_workbook
+
+    store = UserStore(tmp_path)
+    old_id = store.user_id("9876512340")
+    book, sheet = store._open()
+    sheet.append(["Arun", "9876512340", "2026-12-01 10:00", "2026-12-01 10:00", 1, 3, old_id])
+    store._save(book)
+    assert store.register("Meena", "+971 50 123 9876")["user_id"] != old_id
+    assert store.register("Arun", "98765 12340")["user_id"] == old_id
+    rows = list(load_workbook(store.path).active.values)[1:]
+    assert [row[1] for row in rows] == ["+91 9876512340", "+971 501239876"] and rows[0][4:6] == (2, 3)
 
 
 def test_visitors_are_saved_in_excel_and_tokens_cannot_be_made_up(tmp_path):
     from openpyxl import load_workbook
 
     store = UserStore(tmp_path)
-    first = store.register("Arun Kumar", "9876543210")
-    again = store.register("Arun K", "+91 98765 43210")  # the same phone: the same visitor
+    first = store.register("Arun Kumar", "9876512340")
+    again = store.register("Arun K", "+91 98765 12340")  # the same phone: the same visitor
     store.asked(first["user_id"])
     assert first["user_id"] == again["user_id"] and store.verify(first["token"]) == first["user_id"]
     assert store.verify(first["user_id"] + ".0000") is None and store.verify("anything") is None
     rows = list(load_workbook(store.path).active.values)
     assert rows[0][:6] == ("Name", "Phone", "First visit", "Last visit", "Visits", "Questions asked")
-    assert rows[1][0] == "Arun K" and rows[1][1] == "9876543210" and rows[1][4] == 2 and rows[1][5] == 1
+    assert rows[1][0] == "Arun K" and rows[1][1] == "+91 9876512340" and rows[1][4] == 2 and rows[1][5] == 1
     assert store.count() == 1
 
 
@@ -47,8 +82,9 @@ def test_chatting_needs_signing_in(pipeline, services):
     with TestClient(create_app(settings, services=services)) as client:
         assert client.post("/api/chat", json={"message": "hostel"}).status_code == 401
         bad = client.post("/api/users", json={"name": "Arun", "phone": "12345"})
-        assert bad.status_code == 422 and "mobile number" in bad.json()["detail"]
-        token = client.post("/api/users", json={"name": "Arun", "phone": "9876543210"}).json()["token"]
+        assert bad.status_code == 422 and "mobile number" in bad.json()["detail"] and bad.json()["field"] == "phone"
+        assert client.post("/api/users", json={"name": "asdfgh", "phone": "9876512340"}).json()["reason"] == "random"
+        token = client.post("/api/users", json={"name": "Arun", "phone": "9876512340"}).json()["token"]
         assert client.post("/api/chat", json={"message": "hostel"}, headers={"X-Arivazhai-User": token}).status_code == 200
         assert client.post("/api/chat", json={"message": "hostel"}, headers={"X-Arivazhai-User": "x.y"}).status_code == 401
 

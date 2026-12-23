@@ -32,7 +32,18 @@ test("a visitor signs in with name and number, and the chat comes back after a r
   await page.locator("#assistant").scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(SHOTS, `${info.project.name}-sign-in.png`) });
 
-  await page.getByLabel("Mobile number").fill("91234 56789");
+  // made-up names and numbers are refused at their own box
+  await page.getByLabel("Your name").fill("asdfgh");
+  await page.getByLabel("Mobile number").fill("91234 56780");
+  await page.getByRole("button", { name: "Start chatting" }).click();
+  await expect(page.locator("#login-name-error")).toContainText("Please enter your real name");
+  await page.getByLabel("Your name").fill("Meena");
+  await page.getByLabel("Mobile number").fill("99999 99999");
+  await page.getByRole("button", { name: "Start chatting" }).click();
+  await expect(page.locator("#login-phone-error")).toContainText("does not look like a real mobile number");
+
+  await expect(page.getByLabel("Country code")).toHaveValue("+91");
+  await page.getByLabel("Mobile number").fill("91234 88776");
   await page.getByRole("button", { name: "Start chatting" }).click();
   await expect(box).toBeVisible();
   await expect(page.locator(".chat__who")).toContainText("Meena");
@@ -64,7 +75,7 @@ test("the admin panel: password, dashboard, answering an unanswered question", a
   test.skip(info.project.name !== "desktop", "one run is enough: it changes the shared demo index");
   const question = "Is there a solar power plant on the campus?";
   // a visitor asks something the website does not answer
-  const user = await (await request.post("/api/users", { data: { name: "Ravi", phone: "9876501234" } })).json();
+  const user = await (await request.post("/api/users", { data: { name: "Ravi", phone: "9876501239" } })).json();
   const before = await (await request.post("/api/chat", { data: { message: question }, headers: { "X-Arivazhai-User": user.token } })).json();
   expect(before.mode).toBe("no_answer");
 

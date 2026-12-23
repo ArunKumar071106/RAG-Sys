@@ -1,6 +1,6 @@
 """Who is chatting: the name and phone number asked before the first question.
 
-* A visitor gives a name and a mobile number; the chat page keeps the returned token and sends it
+* A visitor gives a name and a mobile number (checked by rag.visitor_checks, saved with the country code); the chat page keeps the returned token and sends it
   with every question (header X-Arivazhai-User). With LOGIN_REQUIRED=true (the default) /api/chat
   answers only with a valid token.
 * Every visitor is one row of DATA_DIR/admin/users.xlsx (Excel): name, phone, first and last visit,
@@ -17,41 +17,16 @@ import logging
 import re
 import secrets
 import threading
-import unicodedata
 from datetime import datetime
 from pathlib import Path
 
+from rag.visitor_checks import InvalidUser, clean_name, clean_phone
+
 log = logging.getLogger(__name__)
 
+__all__ = ["InvalidUser", "UserStore", "clean_name", "clean_phone"]
+
 COLUMNS = ["Name", "Phone", "First visit", "Last visit", "Visits", "Questions asked", "User ID"]
-
-
-class InvalidUser(ValueError):
-    pass
-
-
-def clean_name(name: str) -> str:
-    name = re.sub(r"\s+", " ", (name or "")).strip()
-    # letters of any script, with their vowel signs (Tamil included), and spaces, dots, apostrophes or hyphens
-    letters = sum(unicodedata.category(ch).startswith("L") for ch in name)
-    allowed = all(unicodedata.category(ch)[0] in "LM" or ch in " .'-" for ch in name)
-    if not 2 <= len(name) <= 60 or letters < 2 or not allowed or not unicodedata.category(name[0]).startswith("L"):
-        raise InvalidUser("Please enter your name (letters only).")
-    return name
-
-
-def clean_phone(phone: str) -> str:
-    """An Indian mobile number as 10 digits: +91 / 0 prefixes, spaces and dashes allowed."""
-    digits = re.sub(r"[\s()-]", "", phone or "")
-    if digits.startswith("+91"):
-        digits = digits[3:]
-    elif digits.startswith("91") and len(digits) == 12:
-        digits = digits[2:]
-    elif digits.startswith("0") and len(digits) == 11:
-        digits = digits[1:]
-    if not re.fullmatch(r"[6-9]\d{9}", digits):
-        raise InvalidUser("Please enter a valid 10-digit mobile number.")
-    return digits
 
 
 def _now() -> str:
@@ -77,6 +52,7 @@ class UserStore:
         return self._secret
 
     def user_id(self, phone: str) -> str:
+        phone = phone.removeprefix("+91 ")  # visitors from before the country codes stay the same person
         return hmac.new(self.secret, b"user:" + phone.encode(), hashlib.sha256).hexdigest()[:16]
 
     def token_for(self, user_id: str) -> str:
@@ -103,7 +79,7 @@ class UserStore:
         sheet.append(COLUMNS)
         for cell in sheet[1]:
             cell.font = Font(bold=True)
-        for column, width in zip("ABCDEFG", (24, 14, 18, 18, 8, 16, 18)):
+        for column, width in zip("ABCDEFG", (24, 18, 18, 18, 8, 16, 18)):
             sheet.column_dimensions[column].width = width
         sheet.freeze_panes = "A2"
         return book, sheet
@@ -127,6 +103,10 @@ class UserStore:
         user_id = self.user_id(phone)
         with self._lock:
             book, sheet = self._open()
+            for old in sheet.iter_rows(min_row=2, min_col=2, max_col=2):  # saved before the country codes
+                if re.fullmatch(r"[6-9][0-9]{9}", str(old[0].value or "")):
+                    old[0].value = f"+91 {old[0].value}"
+            sheet.column_dimensions["B"].width = 18
             row = self._row_of(sheet, user_id)
             if row is None:
                 sheet.append([name, phone, _now(), _now(), 1, 0, user_id])

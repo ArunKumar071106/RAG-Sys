@@ -1086,6 +1086,8 @@
       if (!form) return;
       const nameField = form.querySelector("#login-name");
       const phoneField = form.querySelector("#login-phone");
+      const countryField = form.querySelector("#login-country");
+      const codes = [...countryField.options].map((option) => option.value);
       const button = form.querySelector(".chat-login__submit");
       const status = form.querySelector(".chat-login__status");
       const showError = (field, id, message) => {
@@ -1096,9 +1098,20 @@
           box.hidden = !message;
         }
       };
+      nameField.addEventListener("input", () => showError(nameField, "login-name-error", ""));
+      phoneField.addEventListener("input", () => {
+        showError(phoneField, "login-phone-error", "");
+        const typed = phoneField.value.replace(/[^\d+\s().-]/g, ""); // a number has no letters
+        const split = people.splitCountry(typed, codes); // "+971 50...": the code goes to its own box
+        if (split) countryField.value = split[0];
+        const value = split ? split[1] : typed;
+        if (value !== phoneField.value) phoneField.value = value;
+      });
+      countryField.addEventListener("change", () => showError(phoneField, "login-phone-error", ""));
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        const checked = people.validate(nameField.value, phoneField.value);
+        if (button.disabled) return; // Enter pressed twice
+        const checked = people.validate(nameField.value, phoneField.value, countryField.value);
         showError(nameField, "login-name-error", checked.errors.name);
         showError(phoneField, "login-phone-error", checked.errors.phone);
         status.textContent = "";
@@ -1113,7 +1126,12 @@
           phoneField.value = "";
           input.field.focus();
         } catch (err) {
-          status.textContent = (err && err.message) || t("loginFailed");
+          const message = (err && err.message) || t("loginFailed");
+          if (err && err.field) {
+            const field = err.field === "name" ? nameField : phoneField;
+            showError(field, "login-" + err.field + "-error", message);
+            field.focus();
+          } else status.textContent = message;
         } finally {
           button.disabled = false;
           button.textContent = t("loginButton");
