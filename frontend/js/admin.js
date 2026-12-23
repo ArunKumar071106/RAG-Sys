@@ -156,10 +156,14 @@
     });
   }
   $$(".admin-tab").forEach((tab, index, tabs) => {
-    tab.addEventListener("click", () => showTab(tab));
+    tab.addEventListener("click", () => {
+      showTab(tab);
+      tab.scrollIntoView({ block: "nearest", inline: "nearest" }); // the row scrolls sideways on phones
+    });
     tab.addEventListener("keydown", (event) => {
-      const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      const step = /^Arrow(Right|Down)$/.test(event.key) ? 1 : /^Arrow(Left|Up)$/.test(event.key) ? -1 : 0;
       if (!step) return;
+      event.preventDefault(); // the menu is a column on wide screens: Up and Down move in it, not the page
       const next = tabs[(index + step + tabs.length) % tabs.length];
       next.focus();
       showTab(next);
@@ -168,10 +172,10 @@
 
   // ------------------------------------------------------------------ dashboard
   function tile(label, value, note) {
-    return el("div", { class: "admin-card flex flex-col gap-1 !p-4" }, [
-      el("span", { class: "text-[0.8rem] font-semibold tracking-[0.03em] text-muted uppercase", text: label }),
-      el("span", { class: "font-heading text-[2rem] leading-none font-bold text-ink", text: value == null ? "–" : String(value) }),
-      note ? el("span", { class: "inline-flex flex-wrap items-center gap-1 text-[0.8rem] text-muted" }, typeof note === "string" ? [note] : note) : null,
+    return el("div", { class: "admin-card flex flex-col gap-1.5 max-phone:!p-4" }, [
+      el("span", { class: "text-[0.8125rem] font-medium text-muted", text: label }),
+      el("span", { class: "text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] text-ink", text: value == null ? "–" : String(value) }),
+      note ? el("span", { class: "inline-flex flex-wrap items-center gap-1 text-[0.8125rem] leading-snug text-muted" }, typeof note === "string" ? [note] : note) : null,
     ]);
   }
 
@@ -201,11 +205,11 @@
       column.addEventListener("blur", hide);
       plot.append(column);
     });
-    const step = Math.ceil(labels.length / 12); // axis labels that never collide
+    const step = Math.ceil(labels.length / 8); // axis labels that never collide; every second one on phones
     const axis = el("div", { class: "admin-axis", "aria-hidden": "true" },
-      labels.map((l, i) => el("span", { text: i % step === 0 ? String(l) : "" })));
-    const table = el("details", { class: "mt-3 text-[0.85rem]" }, [
-      el("summary", { class: "cursor-pointer text-link", text: "Show as a table" }),
+      labels.map((l, i) => el("span", { class: labels.length > 7 && (i / step) % 2 ? "max-phone:invisible" : null, text: i % step === 0 ? String(l) : "" })));
+    const table = el("details", { class: "mt-4 text-[0.8125rem]" }, [
+      el("summary", { class: "w-fit cursor-pointer font-medium text-navy hover:underline", text: "Show as a table" }),
       el("table", { class: "admin-table mt-2" }, [
         el("thead", null, el("tr", null, [el("th", { text: "When" }), el("th", { text: "Questions" })])),
         el("tbody", null, labels.map((l, i) => el("tr", null, [el("td", { text: String(l) }), el("td", { text: String(values[i]) })]))),
@@ -213,7 +217,7 @@
     ]);
     figure.append(
       el("figcaption", { class: "admin-h2", text: title }),
-      el("p", { class: "m-0 mb-3 text-[0.85rem] text-muted", text: total ? "Peak: " + describe(labels[values.indexOf(Math.max(...values))], max) : "No questions in this period yet." }),
+      el("p", { class: "m-0 mb-4 text-[0.8125rem] text-muted", text: total ? "Peak: " + describe(labels[values.indexOf(Math.max(...values))], max) : "No questions in this period yet." }),
       el("div", { class: "admin-chart" }, [
         el("div", { class: "admin-scale", "aria-hidden": "true" }, [el("span", { text: String(max) }), el("span", { text: "0" })]),
         el("div", { class: "min-w-0 flex-1" }, [plot, axis]),
@@ -225,7 +229,7 @@
   const hourLabel = (h) => (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? " AM" : " PM");
 
   function questionsTable(rows, columns) {
-    if (!rows.length) return el("p", { class: "m-0 text-muted", text: "Nothing yet." });
+    if (!rows.length) return el("p", { class: "admin-lead", text: "Nothing yet." });
     return el("table", { class: "admin-table w-full" }, [
       el("thead", null, el("tr", null, columns.map((c) => el("th", { text: c[0], class: c[2] || "" })))),
       el("tbody", null, rows.map((row) => el("tr", null, columns.map((c) => el("td", { text: c[1](row), class: c[2] || "" }))))),
@@ -255,13 +259,13 @@
       data.daily.map((d) => d.count), (l, v) => l + ": " + v + " question" + (v === 1 ? "" : "s"));
     $(".admin-top").replaceChildren(questionsTable(data.top_questions, [
       ["Question", (r) => r.question],
-      ["Asked", (r) => String(r.count), "text-right"],
-      ["Last asked", (r) => when(r.last_asked), "whitespace-nowrap"],
+      ["Asked", (r) => String(r.count), "text-right tabular-nums"],
+      ["Last asked", (r) => when(r.last_asked), "whitespace-nowrap max-phone:whitespace-normal"],
     ]));
     $(".admin-down").replaceChildren(questionsTable(data.not_helpful, [
       ["Question", (r) => r.question],
       ["What was wrong", (r) => r.comment || "–"],
-      ["When", (r) => when(r.at), "whitespace-nowrap"],
+      ["When", (r) => when(r.at), "whitespace-nowrap max-phone:whitespace-normal"],
     ]));
     $('[data-count="unanswered"]').textContent = t.unanswered_open ? String(t.unanswered_open) : "";
     $(".admin-users-count").textContent = t.users + " visitor" + (t.users === 1 ? "" : "s") + " so far.";
@@ -273,18 +277,18 @@
     const list = $(".admin-unanswered");
     list.replaceChildren();
     if (!rows.length) {
-      list.append(el("p", { class: "m-0 inline-flex items-center gap-2 text-muted" }, [icon("checkCircle", 20), "No unanswered questions: every question so far has an answer."]));
+      list.append(el("p", { class: "admin-card admin-lead flex items-center gap-2" }, [icon("checkCircle", 20), "No unanswered questions: every question so far has an answer."]));
       return;
     }
     rows.forEach((row) => {
-      list.append(el("div", { class: "admin-card flex flex-wrap items-center gap-3 !p-4" + (row.answered ? " opacity-70" : "") }, [
+      list.append(el("div", { class: "admin-card flex flex-wrap items-center gap-3 !px-5 !py-4" + (row.answered ? " opacity-70" : "") }, [
         el("div", { class: "min-w-0 flex-1" }, [
-          el("p", { class: "m-0 font-semibold text-ink", dir: "auto", text: row.question }),
-          el("p", { class: "m-0 text-[0.85rem] text-muted", text: "Asked " + row.count + " time" + (row.count === 1 ? "" : "s") + " · last " + when(row.last_asked) }),
+          el("p", { class: "m-0 font-medium text-ink", dir: "auto", text: row.question }),
+          el("p", { class: "m-0 mt-0.5 text-[0.8125rem] text-muted", text: "Asked " + row.count + " time" + (row.count === 1 ? "" : "s") + " · last " + when(row.last_asked) }),
         ]),
         row.answered
-          ? el("span", { class: "inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] px-3 py-1 text-[0.85rem] font-semibold text-[#1e5e2f]" }, [icon("check"), "Answered"])
-          : el("button", { type: "button", class: "min-h-10 cursor-pointer rounded-xl border-0 bg-gold px-4 font-bold text-navy-dark hover:bg-gold-dark",
+          ? el("span", { class: "inline-flex items-center gap-1 rounded-md bg-[#e6f4ea] px-2.5 py-1 text-[0.8125rem] font-semibold text-[#1e5e2f]" }, [icon("check"), "Answered"])
+          : el("button", { type: "button", class: "admin-btn admin-btn--main",
                            text: "Answer", onclick: () => openEditor({ question: row.question, resolves: [row.question] }) }),
       ]));
     });
@@ -295,18 +299,18 @@
     const list = $(".admin-answers");
     list.replaceChildren();
     if (!answers.length) {
-      list.append(el("p", { class: "m-0 text-muted", text: "No answers yet. Answer a question from the Unanswered questions tab, or add one here." }));
+      list.append(el("p", { class: "admin-card admin-lead", text: "No answers yet. Answer a question from the Unanswered questions tab, or add one here." }));
       return;
     }
     answers.forEach((entry) => {
-      list.append(el("article", { class: "admin-card flex flex-col gap-2 !p-4" }, [
-        el("h2", { class: "m-0 text-[1.05rem] text-navy", dir: "auto", text: entry.question }),
-        el("p", { class: "m-0 whitespace-pre-line", dir: "auto", text: entry.answer }),
-        el("div", { class: "flex flex-wrap items-center gap-2 text-[0.85rem] text-muted" }, [
+      list.append(el("article", { class: "admin-card flex flex-col gap-2" }, [
+        el("h2", { class: "admin-h2 !m-0", dir: "auto", text: entry.question }),
+        el("p", { class: "m-0 max-w-[75ch] text-[0.9375rem] whitespace-pre-line", dir: "auto", text: entry.answer }),
+        el("div", { class: "flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted" }, [
           el("span", { text: "Updated " + when(entry.updated_at) }),
-          el("button", { type: "button", class: "ml-auto min-h-9 cursor-pointer rounded-lg border border-field bg-white px-3 font-semibold text-navy",
+          el("button", { type: "button", class: "admin-btn ml-auto",
                          text: "Edit", onclick: () => openEditor(entry) }),
-          el("button", { type: "button", class: "min-h-9 cursor-pointer rounded-lg border border-danger bg-white px-3 font-semibold text-danger-text",
+          el("button", { type: "button", class: "admin-btn admin-btn--danger",
                          text: "Delete", onclick: () => removeAnswer(entry) }),
         ]),
       ]));
@@ -400,20 +404,20 @@
     const list = $(".admin-files");
     list.replaceChildren();
     if (!files.length) {
-      list.append(el("p", { class: "m-0 text-muted", text: "No files yet." }));
+      list.append(el("p", { class: "admin-card admin-lead", text: "No files yet." }));
       return;
     }
     files.forEach((entry) => {
-      list.append(el("article", { class: "admin-card flex flex-wrap items-center gap-3 !p-4" }, [
-        el("span", { class: "grid size-10 shrink-0 place-items-center rounded-xl bg-subtle text-brand" }, [icon("file", 22)]),
-        el("div", { class: "min-w-0 flex-1" }, [
-          el("p", { class: "m-0 font-semibold break-words text-ink", text: entry.name }),
-          el("p", { class: "m-0 text-[0.85rem] text-muted",
+      list.append(el("article", { class: "admin-card flex flex-wrap items-center gap-3 !px-5 !py-4" }, [
+        el("span", { class: "grid size-10 shrink-0 place-items-center rounded-lg bg-[#eef0fb] text-navy" }, [icon("file", 22)]),
+        el("div", { class: "min-w-0 flex-1 basis-[190px]" }, [
+          el("p", { class: "m-0 font-medium break-words text-ink", text: entry.name }),
+          el("p", { class: "m-0 mt-0.5 text-[0.8125rem] text-muted",
                     text: entry.type.toUpperCase() + " · " + sizeText(entry.size) + " · " + (entry.words || 0) + " words · added " + when(entry.uploaded_at) }),
         ]),
-        el("a", { class: "min-h-9 rounded-lg border border-field bg-white px-3 py-1.5 text-[0.9rem] font-semibold text-navy no-underline",
+        el("a", { class: "admin-btn no-underline",
                   href: base + "/api/files/" + encodeURIComponent(entry.id), target: "_blank", rel: "noopener noreferrer", text: "Open" }),
-        el("button", { type: "button", class: "min-h-9 cursor-pointer rounded-lg border border-danger bg-white px-3 font-semibold text-danger-text",
+        el("button", { type: "button", class: "admin-btn admin-btn--danger",
                        text: "Delete", onclick: () => removeFile(entry) }),
       ]));
     });
@@ -424,7 +428,7 @@
     const status = $(".admin-upload__status");
     let lastJob = null;
     for (const file of files) {
-      status.className = "admin-upload__status m-0 text-[0.9rem] text-muted";
+      status.className = "admin-upload__status m-0 text-[0.875rem] text-muted";
       status.textContent = "Uploading " + file.name + "…";
       try {
         const response = await call("/api/admin/files?name=" + encodeURIComponent(file.name), {
@@ -434,7 +438,7 @@
         status.textContent = "Added " + file.name + ".";
       } catch (err) {
         if (err.message === "signed out") return;
-        status.className = "admin-upload__status m-0 text-[0.9rem] text-danger-text";
+        status.className = "admin-upload__status m-0 text-[0.875rem] text-danger-text";
         status.textContent = file.name + ": " + err.message;
         if (files.length === 1) return;
       }

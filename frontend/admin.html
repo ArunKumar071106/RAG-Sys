@@ -14,129 +14,134 @@
   <link rel="icon" href="brand/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;family=League+Spartan:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&amp;display=swap">
   <link rel="stylesheet" href="css/tailwind.css">
 </head>
-<body class="bg-desk">
-  <header class="border-b-4 border-gold bg-white">
-    <div class="mx-auto flex w-full max-w-[1240px] flex-wrap items-center gap-4 px-4 py-3">
-      <a href="./" class="flex items-center" aria-label="Back to the chat"><img class="block h-14 w-auto max-phone:h-11" src="brand/logo.png" alt="AAA College of Engineering and Technology logo"></a>
-      <p class="m-0 ml-auto font-heading text-[1.25rem] font-semibold text-navy">Arivazhai admin</p>
-      <button type="button" class="admin-signout hidden min-h-10 cursor-pointer rounded-xl border border-field bg-white px-4 font-semibold text-navy hover:border-navy [.is-admin_&]:block">Sign out</button>
+<body class="admin-page bg-desk">
+  <header class="border-b-[3px] border-gold bg-white desk:sticky desk:top-0 desk:z-40">
+    <div class="flex h-[72px] items-center gap-4 px-6 max-phone:h-16 max-phone:gap-3 max-phone:px-4">
+      <a href="./" class="flex items-center" aria-label="Back to the chat"><img class="block h-12 w-auto max-phone:h-9" src="brand/logo.png" alt="AAA College of Engineering and Technology logo"></a>
+      <p class="m-0 ml-auto text-[0.95rem] font-semibold whitespace-nowrap text-ink">Arivazhai admin</p>
+      <button type="button" class="admin-signout admin-btn hidden [.is-admin_&]:inline-flex">Sign out</button>
     </div>
   </header>
 
-  <main class="mx-auto w-full max-w-[1240px] px-4 py-8 max-phone:py-5">
+  <main>
     <!-- the admin password; the panel shows only after the server accepts it -->
-    <form class="admin-login mx-auto flex max-w-[420px] flex-col gap-3 rounded-2xl border border-line bg-white p-6 shadow-brand [.is-admin_&]:hidden" novalidate>
-      <h1 class="m-0 text-[1.5rem] text-navy">Admin sign-in</h1>
-      <p class="m-0 text-muted">Only the admission office. The password is <code>ADMIN_TOKEN</code> in the server's <code>.env</code>.</p>
-      <label class="flex flex-col gap-1 font-semibold" for="admin-password">Password
-        <input id="admin-password" class="min-h-12 rounded-xl border-2 border-field px-3.5 font-normal focus-visible:border-navy" type="password" autocomplete="current-password" required>
+    <form class="admin-login admin-card mx-auto mt-[12vh] flex w-[min(420px,calc(100%-32px))] flex-col gap-4 !p-8 max-phone:mt-8 max-phone:!p-5 [.is-admin_&]:hidden" novalidate>
+      <h1 class="admin-h1">Admin sign-in</h1>
+      <p class="admin-lead">Only the admission office. The password is <code>ADMIN_TOKEN</code> in the server's <code>.env</code>.</p>
+      <label class="admin-label" for="admin-password">Password
+        <input id="admin-password" class="admin-input" type="password" autocomplete="current-password" required>
       </label>
-      <button type="submit" class="min-h-12 cursor-pointer rounded-xl border-0 bg-gold font-bold text-navy-dark hover:bg-gold-dark disabled:opacity-60">Sign in</button>
-      <p class="admin-login__status m-0 text-danger-text" role="alert"></p>
+      <button type="submit" class="admin-btn admin-btn--main min-h-11">Sign in</button>
+      <p class="admin-login__status m-0 text-[0.875rem] text-danger-text empty:-mt-4" role="alert"></p>
     </form>
 
-    <div class="admin-panel hidden flex-col gap-6 [.is-admin_&]:flex">
-      <nav class="flex flex-wrap gap-2" role="tablist" aria-label="Admin sections">
+    <div class="admin-panel hidden [.is-admin_&]:block desk:[.is-admin_&]:grid desk:min-h-[calc(100vh-75px)] desk:grid-cols-[248px_minmax(0,1fr)]">
+      <div class="bg-navy-dark">
+      <nav class="admin-nav" role="tablist" aria-label="Admin sections">
         <button type="button" role="tab" class="admin-tab" aria-selected="true" aria-controls="tab-dashboard" id="t-dashboard">Dashboard</button>
         <button type="button" role="tab" class="admin-tab" aria-selected="false" aria-controls="tab-unanswered" id="t-unanswered">Unanswered questions <span class="admin-badge" data-count="unanswered"></span></button>
         <button type="button" role="tab" class="admin-tab" aria-selected="false" aria-controls="tab-answers" id="t-answers">Your answers</button>
         <button type="button" role="tab" class="admin-tab" aria-selected="false" aria-controls="tab-files" id="t-files">Files</button>
         <button type="button" role="tab" class="admin-tab" aria-selected="false" aria-controls="tab-users" id="t-users">Visitors</button>
       </nav>
+      </div>
 
-      <section id="tab-dashboard" role="tabpanel" aria-labelledby="t-dashboard" class="flex flex-col gap-6">
-        <div class="flex flex-wrap items-center gap-3">
-          <h1 class="m-0 text-[1.5rem] text-navy">Dashboard</h1>
-          <label class="ml-auto flex items-center gap-2 text-[0.9rem]">Period
-            <select class="admin-days min-h-10 rounded-lg border border-field bg-white px-2">
+      <div class="mx-auto w-full max-w-[1240px] min-w-0 px-8 py-7 max-phone:px-4 max-phone:py-5">
+
+      <section id="tab-dashboard" role="tabpanel" aria-labelledby="t-dashboard" class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-3">
+          <h1 class="admin-h1 max-phone:w-full">Dashboard</h1>
+          <label class="ml-auto flex items-center gap-2 text-[0.875rem] text-muted max-phone:ml-0 max-phone:w-full">Period
+            <select class="admin-days admin-input !min-h-10 !w-auto !px-2.5 font-medium max-phone:!w-full max-phone:flex-1">
               <option value="7">Last 7 days</option>
               <option value="30" selected>Last 30 days</option>
               <option value="90">Last 90 days</option>
             </select>
           </label>
-          <button type="button" class="admin-refresh min-h-10 cursor-pointer rounded-lg border border-field bg-white px-3 font-semibold text-navy hover:border-navy">Refresh</button>
-          <button type="button" class="admin-reset min-h-10 cursor-pointer rounded-lg border border-danger bg-white px-3 font-semibold text-danger-text hover:bg-danger-bg">Reset dashboard</button>
+          <button type="button" class="admin-refresh admin-btn max-phone:flex-1">Refresh</button>
+          <button type="button" class="admin-reset admin-btn admin-btn--danger max-phone:flex-1">Reset dashboard</button>
         </div>
-        <div class="admin-tiles grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3"></div>
-        <div class="grid gap-6 desk:grid-cols-2">
+        <div class="admin-tiles grid grid-cols-4 gap-4 max-nav:grid-cols-2 max-phone:gap-3"></div>
+        <div class="grid grid-cols-1 gap-4 desk:grid-cols-2">
           <figure class="admin-card m-0" data-chart="by_hour"></figure>
           <figure class="admin-card m-0" data-chart="by_weekday"></figure>
         </div>
         <figure class="admin-card m-0" data-chart="daily"></figure>
         <section class="admin-card" aria-labelledby="top-title">
-          <h2 id="top-title" class="admin-h2">Most frequent questions</h2>
+          <h2 id="top-title" class="admin-h2 !mb-3">Most frequent questions</h2>
           <div class="admin-top overflow-x-auto"></div>
         </section>
         <section class="admin-card" aria-labelledby="down-title">
-          <h2 id="down-title" class="admin-h2 flex items-center gap-2"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2a2 2 0 0 0 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5a2 2 0 0 0-2-2zm4 0v12h4V3h-4z"/></svg>Answers marked not helpful</h2>
+          <h2 id="down-title" class="admin-h2 !mb-3 flex items-center gap-2"><svg class="text-muted" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2a2 2 0 0 0 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5a2 2 0 0 0-2-2zm4 0v12h4V3h-4z"/></svg>Answers marked not helpful</h2>
           <div class="admin-down"></div>
         </section>
       </section>
 
       <section id="tab-unanswered" role="tabpanel" aria-labelledby="t-unanswered" class="flex flex-col gap-4" hidden>
-        <h1 class="m-0 text-[1.5rem] text-navy">Questions the website does not answer</h1>
-        <p class="m-0 text-muted">Write the answer once: Arivazhai splits it into passages, indexes it for search (the same steps as the
+        <h1 class="admin-h1">Questions the website does not answer</h1>
+        <p class="admin-lead">Write the answer once: Arivazhai splits it into passages, indexes it for search (the same steps as the
           website's pages), and gives it to everyone who asks, in any wording, citing "Answer from the admission office".</p>
         <div class="admin-unanswered flex flex-col gap-3"></div>
       </section>
 
       <section id="tab-answers" role="tabpanel" aria-labelledby="t-answers" class="flex flex-col gap-4" hidden>
         <div class="flex flex-wrap items-center gap-3">
-          <h1 class="m-0 text-[1.5rem] text-navy">Your answers</h1>
-          <button type="button" class="admin-new ml-auto min-h-10 cursor-pointer rounded-xl border-0 bg-gold px-4 font-bold text-navy-dark hover:bg-gold-dark">+ Add an answer</button>
+          <h1 class="admin-h1">Your answers</h1>
+          <button type="button" class="admin-new admin-btn admin-btn--main ml-auto">+ Add an answer</button>
         </div>
         <div class="admin-answers flex flex-col gap-3"></div>
       </section>
 
       <section id="tab-files" role="tabpanel" aria-labelledby="t-files" class="flex flex-col gap-4" hidden>
-        <h1 class="m-0 text-[1.5rem] text-navy">Files</h1>
-        <p class="m-0 text-muted">Add notices, brochures or fee lists as PDF, Word (.docx), text or Markdown files (up to 20 MB). Arivazhai
+        <h1 class="admin-h1">Files</h1>
+        <p class="admin-lead">Add notices, brochures or fee lists as PDF, Word (.docx), text or Markdown files (up to 20 MB). Arivazhai
           reads the text, splits it into passages and indexes it like the website's pages; answers cite the file, which visitors can open.</p>
-        <label class="admin-drop flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-field bg-white px-6 py-8 text-center hover:border-navy [&.is-over]:border-navy [&.is-over]:bg-subtle">
+        <label class="admin-drop flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-field bg-white px-6 py-9 text-center hover:border-navy focus-within:border-navy [&.is-over]:border-navy [&.is-over]:bg-[#eef0fb]">
           <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true" focusable="false" class="text-navy"><path fill="currentColor" d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
-          <span class="font-semibold text-navy">Drop files here, or <span class="text-link underline">choose files</span></span>
-          <span class="text-[0.85rem] text-muted">PDF, Word (.docx), .txt or .md · scanned PDFs (photos of paper) have no text to read</span>
+          <span class="font-semibold text-ink">Drop files here, or <span class="text-navy underline underline-offset-2">choose files</span></span>
+          <span class="text-[0.8125rem] text-muted">PDF, Word (.docx), .txt or .md · scanned PDFs (photos of paper) have no text to read</span>
           <input class="admin-file-input sr-only" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" multiple>
         </label>
-        <p class="admin-upload__status m-0 text-[0.9rem]" role="status"></p>
+        <p class="admin-upload__status m-0 text-[0.875rem] empty:-mt-4" role="status"></p>
         <div class="admin-files flex flex-col gap-3"></div>
       </section>
 
       <section id="tab-users" role="tabpanel" aria-labelledby="t-users" class="flex flex-col gap-4" hidden>
-        <h1 class="m-0 text-[1.5rem] text-navy">Visitors</h1>
-        <div class="admin-card flex flex-col gap-3">
-          <p class="m-0">Everyone who signed in to chat (name, mobile number, first and last visit, visits, questions asked) is saved
+        <h1 class="admin-h1">Visitors</h1>
+        <div class="admin-card flex flex-col gap-4">
+          <p class="admin-lead">Everyone who signed in to chat (name, mobile number, first and last visit, visits, questions asked) is saved
             in an Excel file on the server, which only the admin can download.</p>
-          <p class="admin-users-count m-0 font-semibold text-navy"></p>
-          <button type="button" class="admin-download self-start min-h-11 cursor-pointer rounded-xl border-0 bg-navy px-5 font-semibold text-white hover:bg-navy-dark">Download Excel (users.xlsx)</button>
-          <p class="admin-download__status m-0 text-[0.9rem] text-muted" role="status"></p>
+          <p class="admin-users-count m-0 text-[1.125rem] font-semibold text-ink"></p>
+          <button type="button" class="admin-download admin-btn admin-btn--main self-start">Download Excel (users.xlsx)</button>
+          <p class="admin-download__status m-0 text-[0.875rem] text-muted empty:-mt-4" role="status"></p>
         </div>
       </section>
+      </div>
     </div>
 
-    <dialog class="admin-editor m-auto w-[min(640px,calc(100%-32px))] rounded-2xl border-0 p-0 shadow-[0_20px_50px_rgba(13,27,61,0.35)] backdrop:bg-navy-dark/55" aria-labelledby="editor-title">
-      <form class="flex flex-col gap-3 p-6" novalidate>
-        <h2 id="editor-title" class="m-0 text-[1.25rem] text-navy">Answer a question</h2>
-        <label class="flex flex-col gap-1 font-semibold" for="editor-question">Question
-          <input id="editor-question" class="min-h-11 rounded-xl border-2 border-field px-3 font-normal focus-visible:border-navy" maxlength="500" required>
+    <dialog class="admin-editor m-auto w-[min(640px,calc(100%-32px))] rounded-xl border-0 p-0 shadow-[0_16px_40px_rgba(16,24,40,0.24)] backdrop:bg-[#101828]/60" aria-labelledby="editor-title">
+      <form class="flex flex-col gap-4 p-6 max-phone:p-4" novalidate>
+        <h2 id="editor-title" class="admin-h1 !text-[1.125rem]">Answer a question</h2>
+        <label class="admin-label" for="editor-question">Question
+          <input id="editor-question" class="admin-input" maxlength="500" required>
         </label>
-        <label class="flex flex-col gap-1 font-semibold" for="editor-answer">Answer
-          <textarea id="editor-answer" class="min-h-40 rounded-xl border-2 border-field px-3 py-2 font-normal focus-visible:border-navy" maxlength="8000" required aria-describedby="editor-answer-hint"></textarea>
+        <label class="admin-label" for="editor-answer">Answer
+          <textarea id="editor-answer" class="admin-input min-h-44 py-2.5" maxlength="8000" required aria-describedby="editor-answer-hint"></textarea>
         </label>
-        <p id="editor-answer-hint" class="-mt-2 mb-0 text-[0.8rem] text-muted">Plain sentences work best. Leave an empty line between paragraphs. Links: [Apply online](https://...)</p>
-        <p class="admin-editor__status m-0 text-danger-text" role="alert"></p>
+        <p id="editor-answer-hint" class="-mt-2 mb-0 text-[0.8125rem] text-muted">Plain sentences work best. Leave an empty line between paragraphs. Links: [Apply online](https://...)</p>
+        <p class="admin-editor__status m-0 text-[0.875rem] text-danger-text empty:-mt-4" role="alert"></p>
         <div class="flex flex-wrap justify-end gap-2">
-          <button type="button" value="cancel" class="admin-editor__cancel min-h-11 cursor-pointer rounded-xl border border-field bg-white px-4 font-semibold text-navy">Cancel</button>
-          <button type="submit" class="min-h-11 cursor-pointer rounded-xl border-0 bg-gold px-5 font-bold text-navy-dark hover:bg-gold-dark disabled:opacity-60">Save and teach Arivazhai</button>
+          <button type="button" value="cancel" class="admin-editor__cancel admin-btn">Cancel</button>
+          <button type="submit" class="admin-btn admin-btn--main">Save and teach Arivazhai</button>
         </div>
       </form>
     </dialog>
 
-    <div class="admin-toast pointer-events-none fixed inset-x-0 bottom-6 z-50 mx-auto w-fit max-w-[calc(100%-32px)] rounded-xl bg-navy-dark px-5 py-3 text-white shadow-brand" role="status" hidden></div>
-    <div class="admin-tip pointer-events-none fixed z-50 rounded-lg bg-ink px-2.5 py-1.5 text-[0.82rem] text-white shadow-brand" hidden></div>
+    <div class="admin-toast pointer-events-none fixed inset-x-0 bottom-6 z-50 mx-auto w-fit max-w-[calc(100%-32px)] rounded-lg bg-[#101828] px-4 py-3 text-[0.875rem] font-medium text-white shadow-[0_8px_24px_rgba(16,24,40,0.24)]" role="status" hidden></div>
+    <div class="admin-tip pointer-events-none fixed z-50 rounded-md bg-[#101828] px-2.5 py-1.5 text-[0.8125rem] font-medium text-white" hidden></div>
   </main>
 
   <script src="js/config.js"></script>

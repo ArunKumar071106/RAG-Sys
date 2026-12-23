@@ -178,17 +178,42 @@
   .markdown ul, .markdown ol { padding-left: 1.3em; }
   .citation { @apply inline-block px-px align-super text-[0.75em] leading-none font-bold no-underline hover:underline; }
 
-  /* the admin panel (admin.html) */
-  .admin-tab {
-    @apply min-h-11 cursor-pointer rounded-xl border border-field bg-white px-4 font-semibold text-navy hover:border-navy;
-    @apply aria-selected:border-navy aria-selected:bg-navy aria-selected:text-white;
+  /* the admin panel (admin.html): Inter, solid colours, a navy menu beside white cards */
+  .admin-page {
+    --brand-font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --brand-font-heading: var(--brand-font-body);
+    --brand-text: #1d2433;
+    @apply text-[0.9375rem] leading-normal;
   }
-  .admin-badge:not(:empty) { @apply ml-1 rounded-full bg-brand px-2 py-0.5 text-[0.75rem] text-white; }
-  .admin-card { @apply rounded-2xl border border-line bg-white p-5 shadow-brand; }
-  .admin-h2 { @apply m-0 mb-1 font-heading text-[1.1rem] font-semibold text-navy; }
-  .admin-table { @apply border-collapse text-[0.9rem]; }
-  .admin-table th { @apply border-b-2 border-line px-2.5 py-2 text-left text-[0.8rem] tracking-[0.03em] text-muted uppercase; }
-  .admin-table td { @apply border-b border-line px-2.5 py-2 align-top; }
+  .admin-page select { font: inherit; }
+  .admin-nav { /* a column on wide screens, one row that scrolls sideways on small ones */
+    @apply flex gap-1 overflow-x-auto p-2;
+    @apply desk:sticky desk:top-[75px] desk:max-h-[calc(100vh-75px)] desk:flex-col desk:overflow-y-auto desk:px-3 desk:py-5;
+  }
+  .admin-tab {
+    @apply flex min-h-11 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-lg border-0 bg-transparent px-3.5;
+    @apply text-left text-[0.9rem] font-medium whitespace-nowrap text-white hover:bg-navy aria-selected:bg-white aria-selected:font-semibold aria-selected:text-navy;
+  }
+  .admin-tab:focus-visible { outline-color: var(--color-gold); outline-offset: -3px; }
+  .admin-badge:not(:empty) { @apply rounded-full bg-brand px-2 py-0.5 text-[0.75rem] leading-snug font-semibold text-white tabular-nums; }
+  .admin-card { @apply rounded-xl border border-line bg-white p-5; }
+  .admin-h1 { @apply m-0 text-[1.375rem] font-semibold tracking-[-0.01em] text-ink; }
+  .admin-h2 { @apply m-0 mb-1 text-[1rem] font-semibold text-ink; }
+  .admin-lead { @apply m-0 max-w-[80ch] text-[0.9rem] text-muted; }
+  .admin-card.admin-lead { @apply max-w-none; }
+  .admin-label { @apply flex flex-col gap-1.5 text-[0.875rem] font-medium text-ink; }
+  .admin-input { @apply min-h-11 w-full rounded-lg border border-[#8b95a7] bg-white px-3 font-normal text-ink focus-visible:border-navy; }
+  .admin-btn {
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-field bg-white px-3.5;
+    @apply text-[0.875rem] font-semibold whitespace-nowrap text-ink hover:border-navy hover:text-navy disabled:cursor-wait disabled:opacity-60;
+  }
+  .admin-btn--main { @apply border-navy bg-navy text-white hover:bg-navy-dark hover:text-white; }
+  .admin-btn--danger { @apply text-danger hover:border-danger hover:bg-danger-bg hover:text-danger-text; }
+  .admin-table { @apply border-collapse text-[0.875rem]; }
+  .admin-table th { @apply border-b border-line bg-desk px-3 py-2.5 text-left text-[0.8125rem] font-medium text-muted; }
+  .admin-table td { @apply border-b border-line px-3 py-2.5 align-top tabular-nums; }
+  .admin-table tbody tr:last-child td { @apply border-b-0; }
+  .admin-table.w-full tbody tr:hover td { @apply bg-desk; }
   /* single-series column charts: one hue (a lighter step of the brand blue, validated), thin
      columns with rounded tops from one baseline, a 2px gap between columns, recessive axes */
   .admin-chart { @apply flex gap-2; }
@@ -198,8 +223,8 @@
     background: repeating-linear-gradient(to top, transparent 0 39px, var(--color-line) 39px 40px);
   }
   .admin-col { @apply flex h-full min-w-0 flex-1 cursor-default items-end justify-center border-0 bg-transparent p-0; }
-  .admin-col:hover, .admin-col:focus-visible { @apply bg-subtle; }
+  .admin-col:hover, .admin-col:focus-visible { @apply bg-desk; }
   .admin-bar { @apply block w-full max-w-6 rounded-t-[4px] bg-[#4f52c4]; }
-  .admin-axis { @apply mt-1 flex gap-0.5 text-[0.7rem] text-muted; }
-  .admin-axis span { @apply min-w-0 flex-1 overflow-visible text-center whitespace-nowrap; }
+  .admin-axis { @apply mt-1.5 flex gap-0.5 text-[0.7rem] text-muted tabular-nums; }
+  .admin-axis span { @apply flex min-w-0 flex-1 justify-center overflow-visible whitespace-nowrap; }
 }
