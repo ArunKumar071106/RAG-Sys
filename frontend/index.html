@@ -128,8 +128,8 @@
           <button type="submit" class="chat-login__submit min-h-12 cursor-pointer rounded-xl border-0 bg-gold px-5 font-bold text-navy-dark enabled:hover:bg-gold-dark disabled:cursor-wait disabled:opacity-60" data-i18n="loginButton">Start chatting</button>
           <p class="chat-login__status m-0 text-center text-[0.9rem] text-danger-text" role="alert"></p>
           <div class="flex flex-col items-center text-center text-[0.8rem] text-muted">
-            <p class="m-0" data-i18n="loginPrivacy">The college saves your name, mobile number and questions to help with your admission.</p>
-            <button type="button" class="chat-login__privacy min-h-11 cursor-pointer border-0 bg-transparent px-2 font-semibold text-link underline" aria-haspopup="dialog" data-i18n="privacyLink">How your details are used</button>
+            <p class="m-0" data-i18n="loginPrivacy">We use your details to help you with your admission.</p>
+            <button type="button" class="chat-login__privacy min-h-11 cursor-pointer border-0 bg-transparent px-3 text-muted underline underline-offset-2 hover:text-navy" aria-haspopup="dialog" data-i18n="privacyLink">Privacy</button>
           </div>
         </div>
       </form>
@@ -178,15 +178,15 @@
       <!-- what is saved and where it goes: keep it true when the server saves or sends anything new -->
       <dialog class="privacy-note m-auto max-h-[calc(100dvh-32px)] w-[min(520px,calc(100%-32px))] overflow-y-auto rounded-2xl border-0 p-0 shadow-[0_20px_50px_rgba(13,27,61,0.35)] backdrop:bg-navy-dark/55" aria-labelledby="privacy-title">
         <form method="dialog" class="flex flex-col gap-3 p-6 max-phone:gap-2 max-phone:p-4">
-          <h3 id="privacy-title" class="m-0 text-[1.2rem] text-navy" data-i18n="privacyLink">How your details are used</h3>
+          <h3 id="privacy-title" class="m-0 text-[1.2rem] text-navy" data-i18n="privacyTitle">Your privacy</h3>
           <ul class="m-0 flex list-disc flex-col gap-2 pl-5 text-[0.95rem] max-phone:gap-1.5 max-phone:text-[0.85rem] max-phone:leading-snug">
-            <li data-i18n="privacyName">Your name and mobile number are kept on this assistant's server. The admission office may call you.</li>
-            <li data-i18n="privacyQuestions">Your questions and your feedback are saved to improve the answers. Your name is not saved with them, and phone numbers and email addresses are hidden.</li>
-            <li data-i18n="privacyAi">To write an answer, your question and the recent chat are sent to Google's AI (Gemini). Your name and mobile number are not added.</li>
+            <li data-i18n="privacyName">Your name and mobile number are for admission help. They are kept on this assistant's server, and the admission office may call you.</li>
+            <li data-i18n="privacyAi">They are not added to what we send to the AI. Google's AI (Gemini) gets your question and the recent chat, to write the answer.</li>
+            <li data-i18n="privacyQuestions">Your questions and feedback are saved without your name, to make the answers better. Phone numbers and email addresses in them are hidden.</li>
             <li data-i18n="privacyVoice">When you ask by voice, your browser's speech service turns your voice into text.</li>
-            <li data-i18n="privacyDevice">The chat is also kept on this device until you start a new chat.</li>
+            <li data-i18n="privacyDevice">Your chat stays on this device too, until you start a new chat.</li>
           </ul>
-          <p class="m-0 text-[0.95rem] max-phone:text-[0.85rem]"><span data-i18n="privacyContact">Questions about your details? Write to the admission office:</span> <a class="privacy-note__email font-semibold break-words text-link underline" href="https://aaaenggcoll.ac.in/contact-us/"></a></p>
+          <p class="m-0 text-[0.95rem] max-phone:text-[0.85rem]"><span data-i18n="privacyContact">Any questions? Write to the admission office:</span> <a class="privacy-note__email font-semibold break-words text-link underline" href="https://aaaenggcoll.ac.in/contact-us/"></a></p>
           <button class="mt-1 min-h-11 cursor-pointer self-end rounded-xl border-0 bg-navy px-5 font-semibold text-white hover:bg-navy-dark" data-i18n="privacyClose">Close</button>
         </form>
       </dialog>

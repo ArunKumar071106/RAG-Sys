@@ -162,11 +162,11 @@ describe("the page around the chat", () => {
 });
 
 describe("the privacy note at the sign-in", () => {
-  it("says what the college saves, in both languages, and opens the details", () => {
+  it("is a friendly line, with what is saved and sent one tap away, in both languages", () => {
     window.localStorage.clear();
     loadPage();
     const form = $(".chat-login");
-    expect(form.textContent).toContain("The college saves your name, mobile number and questions");
+    expect(form.textContent).toContain("We use your details to help you with your admission.");
     expect(form.textContent).not.toContain("only on this device");
     const note = $(".privacy-note");
     expect(note.hasAttribute("open")).toBe(false);
@@ -177,7 +177,7 @@ describe("the privacy note at the sign-in", () => {
     expect($(".privacy-note__email").getAttribute("href")).toBe("mailto:admissions@aaacet.ac.in");
     $(".chat__lang").click();
     expect(note.querySelector("li").textContent).toContain("கைபேசி எண்ணும்");
-    expect($(".chat-login__privacy").textContent).toContain("உங்கள் விவரங்கள்");
+    expect($(".chat-login__privacy").textContent).toBe("தனியுரிமை");
   });
 });
 

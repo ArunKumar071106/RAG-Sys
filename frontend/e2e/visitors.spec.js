@@ -73,11 +73,11 @@ test("a visitor signs in with name and number, and the chat comes back after a r
 
 test("the sign-in says how the visitor's details are used", async ({ page }) => {
   await page.goto("/");
-  const link = page.getByRole("button", { name: "How your details are used" });
+  const link = page.getByRole("button", { name: "Privacy", exact: true });
   await link.focus();
   await page.keyboard.press("Enter");
-  const note = page.getByRole("dialog", { name: "How your details are used" });
-  await expect(note).toContainText("Your name and mobile number are not added.");
+  const note = page.getByRole("dialog", { name: "Your privacy" });
+  await expect(note).toContainText("They are not added to what we send to the AI.");
   await expect(note.getByRole("link")).toHaveAttribute("href", "mailto:admissions@aaacet.ac.in");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await page.keyboard.press("Escape");

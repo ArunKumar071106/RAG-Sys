@@ -292,7 +292,7 @@ scripts\build_css.cmd               # Windows
   with the answer given, whether the AI wrote it, and how long it took. It pauses 4 s between questions for Gemini's
   free tier (`--pause`, `--limit N` for a quick run). `--languages` asks only the 30 Tamil, Thanglish and conversation
   questions (`backend/eval/answers_aaacet_languages.jsonl`) and also checks that each answer is in the right language.
-* **What visitors are told** (`privacyName` ... in `frontend/js/i18n.js`, under "How your details are used" at the
+* **What visitors are told** (`privacyName` ... in `frontend/js/i18n.js`, under "Privacy" at the
   sign-in): the name and mobile number are kept on the server, questions and feedback are saved without the name,
   questions and the recent chat go to Google's Gemini, the browser turns speech into text, and the chat is kept on the
   device. Keep it true when something new is saved or sent.
