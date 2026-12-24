@@ -297,8 +297,9 @@ scripts\build_css.cmd               # Windows
   office's WhatsApp number is set in `frontend/js/site-data.js` (`whatsapp`). A question the website does not answer
   shows the full contact card with the admission staff instead.
 * **Ask by voice:** a microphone button next to Send (Chrome, Edge, Safari; hidden where the browser cannot listen).
-  An "I Understand" pop-up, in English and Tamil, asks which one will be spoken (the chat's language is preselected;
-  picking the other one changes the chat to it). The spoken question is written into the box.
+  The first time in a browser, an "I Understand" pop-up, in English and Tamil, asks which one will be spoken (picking the
+  other one changes the chat to it). After that the microphone listens at once, in the chat's language (the language
+  button changes it). The spoken question is written into the box.
 * **தமிழ் / English** in the chat header switches the chat's words (welcome, suggested questions, buttons, messages,
   the robot's moments) to Tamil, remembered in the browser (`frontend/js/i18n.js`).
 * **Search model for Tamil questions** (optional): with Gemini, Tamil questions are translated before searching, so

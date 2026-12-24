@@ -112,7 +112,7 @@ test("a suggestion shown while typing can be clicked, or tapped on a phone", asy
   await expect(box).toHaveValue("");
 });
 
-test("the microphone: a pop-up in English and Tamil, then it listens in the language picked", async ({ page }) => {
+test("the microphone: a pop-up in English and Tamil the first time, then it listens at once", async ({ page }) => {
   await page.addInitScript(() => {
     window.heard = [];
     window.SpeechRecognition = window.webkitSpeechRecognition = class {
@@ -135,18 +135,28 @@ test("the microphone: a pop-up in English and Tamil, then it listens in the lang
   await expect(guide).toContainText("எனக்கு தமிழ் புரியும். தமிழில் பேச விரும்பினால் தமிழுக்கு மாற்றிக்கொள்ளலாம்.");
   await expect(guide.getByRole("button", { name: "Speak in English" })).toBeFocused();
   await expectNoHorizontalScroll(page);
-  await page.keyboard.press("Escape");
+  await guide.getByRole("button", { name: "Not now" }).click();
   await expect(guide).toBeHidden();
   expect(await page.evaluate(() => window.heard)).toEqual([]);
 
+  // no pop-up the second time, nor on the next visit
   await page.getByRole("button", { name: "Ask by voice" }).click();
-  await page.keyboard.press("Enter"); // the chat's language
   await expect(page.locator("#chat-message")).toHaveValue("library timings");
-  await page.locator("#chat-message").fill("");
+  await page.reload();
+  await momentGone(page);
+  await page.getByRole("button", { name: "Ask by voice" }).click();
+  await expect(page.locator("#chat-message")).toHaveValue("library timings");
+  await expect(guide).toBeHidden();
+  expect(await page.evaluate(() => window.heard)).toEqual(["en-IN"]);
+
+  // a new browser: the language picked in the pop-up is the one listened for
+  await page.evaluate(() => window.localStorage.removeItem("arivazhai-voice-guide"));
+  await page.reload();
+  await momentGone(page);
   await page.getByRole("button", { name: "Ask by voice" }).click();
   await guide.getByRole("button", { name: "தமிழில் பேசுங்கள்" }).click();
   await expect(page.locator("#chat-message")).toHaveValue("நூலகம் நேரம் என்ன?");
-  expect(await page.evaluate(() => window.heard)).toEqual(["en-IN", "ta-IN"]);
+  expect(await page.evaluate(() => window.heard)).toEqual(["ta-IN"]);
   const [sent] = await Promise.all([page.waitForRequest("**/api/chat"), page.locator(".chat-input__send").click()]);
   expect(sent.postDataJSON().language).toMatchObject({ setting: "ta", via: "voice" });
 });

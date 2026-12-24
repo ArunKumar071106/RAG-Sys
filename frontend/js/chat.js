@@ -742,8 +742,8 @@
     refresh();
     setupVoice();
 
-    /** Ask by voice: a pop-up says that Arivazhai understands English and Tamil, and the language picked there
-     *  is the one listened for (and the chat's from then on). The browser turns the speech into text in the box. */
+    /** Ask by voice: the browser turns the speech, in the chat's language, into text in the box. The first time,
+     *  a pop-up says that Arivazhai understands English and Tamil, and sets the chat's language to the one picked. */
     function setupVoice() {
       const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!mic || !Recognition) return; // Firefox and some browsers: no voice, the button stays hidden
@@ -773,6 +773,13 @@
         }
       };
       const guide = document.querySelector(".voice-guide");
+      const GUIDE_KEY = "arivazhai-voice-guide";
+      let guideSeen = false;
+      try {
+        guideSeen = window.localStorage.getItem(GUIDE_KEY) === "seen";
+      } catch (e) {
+        /* storage blocked: once per visit */
+      }
       const speakButtons = guide ? guide.querySelectorAll("[data-speak]") : [];
       speakButtons.forEach((button) => button.addEventListener("click", () => {
         guide.close();
@@ -786,9 +793,15 @@
           recognition.stop();
           return;
         }
-        if (!guide || typeof guide.showModal !== "function") {
+        if (guideSeen || !guide || typeof guide.showModal !== "function") {
           listen();
           return;
+        }
+        guideSeen = true;
+        try {
+          window.localStorage.setItem(GUIDE_KEY, "seen");
+        } catch (e) {
+          /* not remembered: fine */
         }
         speakButtons.forEach((button) => button.setAttribute("aria-current", String(button.dataset.speak === A.i18n.lang)));
         guide.showModal();

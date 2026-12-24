@@ -98,7 +98,7 @@ describe("asking by voice", () => {
     expect(made[0].lang).toBe("ta-IN");
   });
 
-  it("first says that it understands English and Tamil, and listens in the language picked there", async () => {
+  it("the first time says that it understands English and Tamil, and listens in the language picked there", async () => {
     const made = [];
     window.SpeechRecognition = class {
       constructor() {
@@ -110,6 +110,7 @@ describe("asking by voice", () => {
       }
     };
     const fetchMock = vi.fn(() => Promise.resolve(jsonResponse({ ...answerResult, language: "tamil", language_requested: false })));
+    window.localStorage.removeItem("arivazhai-voice-guide");
     loadPage(fetchMock);
     const asked = () => fetchMock.mock.calls.filter(([url]) => String(url).includes("/api/chat")).map(([, init]) => JSON.parse(init.body));
     const guide = $(".voice-guide");
@@ -121,17 +122,16 @@ describe("asking by voice", () => {
     expect(guide.textContent).toContain("I understand English. Change to Tamil if you prefer to speak in Tamil.");
     expect(guide.textContent).toContain("எனக்கு தமிழ் புரியும். தமிழில் பேச விரும்பினால் தமிழுக்கு மாற்றிக்கொள்ளலாம்.");
     expect(document.activeElement.textContent).toBe("Speak in English"); // the chat's language
-    $(".voice-guide__close").click();
-    expect(guide.hasAttribute("open")).toBe(false);
-    expect(made).toHaveLength(0);
-
-    $(".chat-input__mic").click();
     guide.querySelector('[data-speak="ta"]').click();
     expect(guide.hasAttribute("open")).toBe(false);
     expect(made[0].lang).toBe("ta-IN");
     expect($(".chat__lang").getAttribute("aria-label")).toBe("Show the chat in English"); // the chat is in Tamil too
-    made[0].onresult({ results: [[{ transcript: "hostel fees" }]] });
     made[0].onend();
+    $(".chat-input__mic").click(); // from now on it listens at once
+    expect(guide.hasAttribute("open")).toBe(false);
+    expect(made[1].lang).toBe("ta-IN");
+    made[1].onresult({ results: [[{ transcript: "hostel fees" }]] });
+    made[1].onend();
     $(".chat-input__send").click();
     await flush();
     await flush();
