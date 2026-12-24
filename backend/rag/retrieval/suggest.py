@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from rag.config import Settings
 from rag.retrieval.corpus import Corpus
 from rag.retrieval.hybrid import expand_query
+from rag.retrieval.tanglish import tamil_words, topic_only
 
 COMMON_QUESTIONS = [
     "What is the intake for each B.E. and B.Tech course?",
@@ -161,6 +162,14 @@ class Suggester:
         return out[:limit]
 
     def suggest(self, typed: str, limit: int = 6) -> list[str]:
+        """Questions that complete what was typed. "hostel iruka", Tamil on an English keypad, is
+        completed by the questions about its topic, hostel."""
+        found = [] if tamil_words(typed) else self._matching(typed, limit)
+        if not found and (topic := topic_only(typed)) != typed:
+            found = self._matching(topic, limit)
+        return found
+
+    def _matching(self, typed: str, limit: int) -> list[str]:
         typed_words = _words(expand_query(typed, self.settings.query_expansions))
         if not typed_words or len(typed.strip()) < 2:
             return []

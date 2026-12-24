@@ -144,8 +144,7 @@ flowchart LR
   All are configurable in `.env`.
 * Answers are written to be easy to read: a direct answer first, plain words, only what answers the question, and a
   small table (3-5 columns) for lists.
-* **Any language:** a question that is not in English (Tamil, Hindi, Arabic, French..., also Tamil typed in Latin
-  letters) is translated by Claude into an English search query (the website is in English) and answered in the
+* **Any language:** a question that is not in English (Tamil, Hindi, Arabic, French...) is translated by Claude into an English search query (the website is in English) and answered in the
   question's language, with names, numbers and citations unchanged (`backend/rag/llm/language.py`, `TRANSLATE_PROMPT`).
   This needs `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`); without it, answers stay English quotes and the UI says so. An answer in another
   language has a **Show in English** button (`POST /api/translate`, `ANSWER_TRANSLATE_PROMPT`) that switches between
@@ -304,12 +303,19 @@ scripts\build_css.cmd               # Windows
   (2.2 GB) or `EMBEDDING_PROVIDER=bge-m3` (needs `requirements-ml.txt`). Either rebuilds all vectors on the next
   start, which takes hours on a laptop CPU.
 
+* **Tamil on an English keypad** ("hostel fees evlo", "enaku 150 cutoff iruku seat kidaikuma") is understood like Tamil on
+  a Tamil keypad and answered in Tamil script ("Show in English" is under the answer). `backend/rag/retrieval/tanglish.py`
+  knows the common words by sound, so evlo, evalo and evvalavu are one word; the AI model understands the rest.
+
 ### Suggestions while typing (`backend/rag/retrieval/suggest.py`, `GET /api/suggest?q=`)
 * Candidates: common questions, four questions for each department in `DEPARTMENTS` (faculty, about, labs, vision and
   mission), and "Tell me about …" for each section page of the website (titles used by one page only).
 * Every word typed must start a word of the suggestion, and department short forms are spelled out first, so
   "ai&ds fac" suggests "Who are the faculty of the Artificial Intelligence and Data Science department?".
-* The input is an accessible combobox: the arrow keys to pick, Enter or click to ask, Tab to copy into the box, Esc to close.
+* The input is an accessible combobox: the arrow keys to pick, Enter, Tab or a click to pick, Esc to close.
+* A picked question is written into the box, not asked: read or change it, then press Enter or Send. The "Try asking"
+  and "You can also ask" questions work the same way.
+* "hostel iruka" (Tamil in English letters) offers the questions about its topic, hostel.
 
 ### Arivazhai's moments (`frontend/js/robot.js`, `frontend/css/robot.css`)
 The chat is the **Admission Help Desk** from the design project (navy header with a gold rule, "Arivazhai" message

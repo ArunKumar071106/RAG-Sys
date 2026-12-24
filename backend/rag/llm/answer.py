@@ -25,6 +25,7 @@ from rag.models import RetrievedChunk, RetrievedImage
 from rag.retrieval.hybrid import HybridRetriever, expand_query
 from rag.utils import MD_LINK_RE, short_id, strip_md_links
 from rag.retrieval.suggest import department_in
+from rag.retrieval.tanglish import is_tamil
 
 log = logging.getLogger(__name__)
 
@@ -248,7 +249,11 @@ class AnswerService:
             return f"{question} {before}"
         return f"{previous} {question}" if followup else question
 
-    def _messages(self, question: str, context: str, history: list[ChatTurn]) -> list[dict]:
+    def _in_tamil(self, question: str) -> bool:
+        """Asked in Tamil, on a Tamil or an English keypad ("fees evlo")."""
+        return is_tamil(question, self.retriever.unknown_words(question))
+
+    def _messages(self, question: str, context: str, history: list[ChatTurn], query: str = "") -> list[dict]:
         turns = [t for t in history if t.content.strip()][-self.history_turns * 2:]
         while turns and turns[0].role != "user":
             turns = turns[1:]
@@ -260,7 +265,8 @@ class AnswerService:
                 messages.append({"role": turn.role, "content": turn.content[:HISTORY_TURN_CHARS]})
         if messages and messages[-1]["role"] == "user":
             messages.append({"role": "assistant", "content": "(previous question noted)"})
-        messages.append({"role": "user", "content": build_user_message(question, context)})
+        messages.append({"role": "user", "content": build_user_message(
+            question, context, query if query != question else "", self._in_tamil(question))})
         return messages
 
     async def search_query(self, question: str, history: list[ChatTurn]) -> str:
@@ -272,6 +278,8 @@ class AnswerService:
         # typed the way people chat ("hostal fess evlo bro", "wat r the documnets"): words the website never
         # uses; the search corrects close typos itself, the AI model rewrites the rest into the website's words
         casual = bool(self.retriever.unknown_words(question))
+        if self._in_tamil(question) and len(question.split()) > 3:
+            casual = True  # "fees evlo" is searched as "fees how much"; a sentence needs the AI model
         if self.llm is None or (is_english(question) and not earlier and not casual):
             return query
         if is_english(question) and not casual and not self._leans_on_earlier(question):
@@ -329,7 +337,7 @@ class AnswerService:
             chunks = self.retriever.complete(wide.chunks)
             if {c.chunk_id for c in chunks} <= {c.chunk_id for c in seen}:
                 return None
-            result = await self._generate(SYSTEM_PROMPT, self._messages(question, build_context(chunks, images), history),
+            result = await self._generate(SYSTEM_PROMPT, self._messages(question, build_context(chunks, images), history, query),
                                           limit=left - 2)
         except LLMUnavailable as exc:
             log.warning("No second look for an answer: %s", exc)
@@ -364,7 +372,7 @@ class AnswerService:
             try:
                 # what is left of the question's budget, so the answer arrives before the browser gives up
                 left = ANSWER_BUDGET_SECONDS - (time.perf_counter() - t0)
-                result = await self._generate(SYSTEM_PROMPT, self._messages(question, build_context(text.chunks, images), history),
+                result = await self._generate(SYSTEM_PROMPT, self._messages(question, build_context(text.chunks, images), history, query),
                                               limit=left)
                 log.info("%s answered in %.1f s", getattr(self.llm, "name", "LLM"), time.perf_counter() - t1)
                 model = result.model
@@ -400,7 +408,7 @@ class AnswerService:
 
         if self._no_answer(raw):
             # the model's own "not covered" sentence is in the question's language
-            said = raw.replace(NO_ANSWER_MARKER, "").strip() if mode == "llm" and not is_english(question) else ""
+            said = raw.replace(NO_ANSWER_MARKER, "").strip() if mode == "llm" and (not is_english(question) or self._in_tamil(question)) else ""
             return ChatResult(answer=said or NO_ANSWER_TEXT, mode="no_answer", insufficient_evidence=True,
                               related_sources=[r.model_copy(update={"id": f"R{n}"}) for n, r in enumerate(sources_all[:3], start=1)],
                               model=model, notice=notice, timings_ms=timings)

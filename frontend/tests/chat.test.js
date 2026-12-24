@@ -112,6 +112,9 @@ describe("the chat", () => {
     await flush();
     await flush();
     $(".message--assistant > .suggestions .chip").click();
+    expect(field().value).toBe("What documents are needed for admission?"); // written in the box, not asked yet
+    expect(chatCalls(fetchMock)).toHaveLength(1);
+    $(".chat-input__send").click();
     await flush();
     await flush();
     const second = JSON.parse(chatCalls(fetchMock)[1][1].body);
@@ -168,7 +171,7 @@ describe("the chat", () => {
     expect($(".markdown").textContent).toBe("விடுதி உள்ளது.");
   });
 
-  it("suggests questions while typing; arrows pick one and Enter asks it", async () => {
+  it("suggests questions while typing; picking one writes it in the box, the next Enter asks it", async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn((url) =>
       String(url).includes("/api/suggest") ? Promise.resolve(jsonResponse({ suggestions: ["Are hostels available for boys and girls?", "Hostel fees"] })) : new Promise(() => {}),
@@ -185,8 +188,11 @@ describe("the chat", () => {
     field().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     expect(field().getAttribute("aria-activedescendant")).toBe(options[0].id);
     field().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-    expect(JSON.parse(chatCalls(fetchMock)[0][1].body).message).toBe("Are hostels available for boys and girls?");
+    expect(field().value).toBe("Are hostels available for boys and girls?");
+    expect(chatCalls(fetchMock)).toHaveLength(0);
     expect($("#chat-suggestions").hidden).toBe(true);
+    field().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(JSON.parse(chatCalls(fetchMock)[0][1].body).message).toBe("Are hostels available for boys and girls?");
   });
 });
 

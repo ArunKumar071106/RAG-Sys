@@ -34,6 +34,7 @@ from rag.models import RetrievedChunk, RetrievedImage
 from rag.retrieval.corpus import Corpus
 from rag.retrieval.rrf import reciprocal_rank_fusion
 from rag.retrieval.spelling import Speller
+from rag.retrieval.tanglish import to_english
 
 log = logging.getLogger(__name__)
 
@@ -137,7 +138,8 @@ def expand_query(query: str, expansions: dict[str, str]) -> str:
     """Replace short forms in the question with the names the website uses: "AI&DS faculty"
     searches "Artificial Intelligence and Data Science faculty". Replacing (not appending)
     matters: event posts repeat "AI&DS" in student class names ("III AI&DS"), while the
-    department's own pages use the full name."""
+    department's own pages use the full name. Tamil typed in English letters becomes English words."""
+    query = to_english(query)
     for pattern, expansion in expansions.items():
         query = re.sub(rf"(?<![\w&])(?:{pattern})(?![\w&])", expansion, query, flags=re.I)
     return query

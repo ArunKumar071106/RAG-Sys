@@ -600,6 +600,16 @@
     const trimmed = () => field.value.trim();
     const isOpen = () => !list.hidden && suggestions.length > 0;
 
+    /** A suggested question is only written into the box, to read or change first; Enter or Send asks it. */
+    function fill(text) {
+      typed = false;
+      field.value = text;
+      clearSuggestions();
+      refresh();
+      field.focus();
+      field.setSelectionRange(text.length, text.length);
+    }
+
     function grow() {
       field.style.height = "auto";
       if (field.scrollHeight) field.style.height = Math.min(field.scrollHeight, 160) + "px";
@@ -624,7 +634,7 @@
       suggestions.forEach((s, i) => {
         const item = el("li", { id: list.id + "-" + i, role: "option", "aria-selected": String(i === active), class: C.option + (i === active ? " is-active " + C.optionActive : "") }, highlighted(s, field.value));
         item.addEventListener("mousedown", (e) => e.preventDefault()); // keep the focus in the box
-        item.addEventListener("click", () => send(s));
+        item.addEventListener("click", () => fill(s));
         // only the highlight moves: redrawing the list here would swap the item under the pointer for a
         // copy, and the browser drops a click (or a tap) that starts on one and ends on the other
         item.addEventListener("mouseenter", () => markActive(i));
@@ -711,16 +721,13 @@
         return;
       }
       if (isOpen() && event.key === "Tab" && active >= 0) {
-        event.preventDefault(); // take the suggestion into the box to edit it
-        typed = false;
-        field.value = suggestions[active];
-        close();
-        refresh();
+        event.preventDefault();
+        fill(suggestions[active]);
         return;
       }
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
-        if (isOpen() && active >= 0) send(suggestions[active]);
+        if (isOpen() && active >= 0) fill(suggestions[active]);
         else send(trimmed());
       }
     });
@@ -827,6 +834,7 @@
 
     return {
       field: field,
+      fill: fill,
       setDisabled(value) {
         disabled = value;
         if (mic) mic.disabled = value;
@@ -875,7 +883,7 @@
     if (welcome) {
       welcome.querySelectorAll(".chip").forEach((chip) => {
         chip.setAttribute("data-busy", "");
-        chip.addEventListener("click", () => ask(chip.textContent.trim()));
+        chip.addEventListener("click", () => input.fill(chip.textContent.trim()));
       });
     }
 
@@ -913,7 +921,7 @@
       const latest = [...state.messages].reverse().find((m) => m.role === "assistant");
       const questions = latest && latest.result && latest.result.follow_ups;
       if (state.loading || !questions || !questions.length) return;
-      followUps = suggestionList(questions, t("alsoAsk"), ask, C.followUps);
+      followUps = suggestionList(questions, t("alsoAsk"), input.fill, C.followUps);
       nodes.get(latest.id).appendChild(followUps);
     }
 

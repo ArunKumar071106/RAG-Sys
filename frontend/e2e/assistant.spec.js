@@ -70,7 +70,7 @@ test("answer with official sources and a real retrieved image", async ({ page },
   await page.screenshot({ path: join(SHOTS, `${info.project.name}-answer.png`), fullPage: true });
 });
 
-test("suggests questions while typing and asks the picked one", async ({ page }) => {
+test("suggests questions while typing; the picked one is written in the box and Enter asks it", async ({ page }) => {
   await page.goto("/");
   const box = page.getByLabel("Ask a question about AAACET");
   await box.pressSequentially("hos", { delay: 20 });
@@ -80,6 +80,9 @@ test("suggests questions while typing and asks the picked one", async ({ page })
   await expectNoHorizontalScroll(page);
   await box.press("ArrowDown");
   const picked = (await list.getByRole("option").first().textContent()) ?? "";
+  await box.press("Enter");
+  await expect(box).toHaveValue(picked.trim());
+  await expect(page.locator(".message--user")).toHaveCount(0); // not asked yet
   await box.press("Enter");
   await expect(page.locator(".message--user").last()).toHaveText(new RegExp(picked.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   await expect(list).toBeHidden();
@@ -101,6 +104,10 @@ test("a suggestion shown while typing can be clicked, or tapped on a phone", asy
     await page.mouse.move(b.x + 26, b.y + b.height / 2 + 1);
     await page.mouse.up();
   }
+  await expect(box).toHaveValue(picked);
+  await expect(box).toBeFocused();
+  await expect(page.locator(".message--user")).toHaveCount(0);
+  await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.locator(".message--user").last()).toContainText(picked);
   await expect(box).toHaveValue("");
 });
@@ -137,6 +144,8 @@ test("keyboard only: suggestion chip and new chat", async ({ page }) => {
   await page.goto("/");
   const chip = page.getByRole("button", { name: "Are hostels available for boys and girls?" });
   await chip.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Ask a question about AAACET")).toHaveValue("Are hostels available for boys and girls?");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("region", { name: "Sources from the official website" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "New chat" }).focus();

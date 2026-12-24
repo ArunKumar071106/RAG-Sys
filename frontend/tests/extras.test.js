@@ -123,7 +123,8 @@ describe("Tamil", () => {
     expect($(".chat__new").textContent).toBe("புதிய உரையாடல்");
     expect(window.localStorage.getItem("arivazhai-lang")).toBe("ta");
 
-    $$("#welcome-suggestions .chip")[3].click(); // asked in Tamil: the AI model answers in Tamil
+    $$("#welcome-suggestions .chip")[3].click();
+    $(".chat-input__send").click(); // asked in Tamil: the AI model answers in Tamil
     await flush();
     await flush();
     const asked = JSON.parse(fetchMock.mock.calls.find(([url]) => String(url).includes("/api/chat"))[1].body);
