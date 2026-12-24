@@ -45,6 +45,37 @@ def test_the_report_runs_at_the_set_hour():
     assert seconds_until(9, now) == timedelta(hours=15, minutes=30).total_seconds()
 
 
+def test_an_unwanted_question_is_removed_from_the_list_and_the_report(tmp_path):
+    log = FeedbackLog(tmp_path)
+    assert log.remove_unanswered("asdf") == 0  # nothing saved yet
+    for question in ("asdf qwer", "ASDF qwer?", "Is there a swimming pool?", "asdf"):
+        log.unanswered(question)
+    with open(tmp_path / "unanswered.jsonl", "a", encoding="utf-8") as fh:
+        fh.write("a damaged line\n")
+    assert log.remove_unanswered("Asdf qwer") == 2  # every time it was asked, however it was typed
+    assert [e["question"] for e in log.report().unanswered] == ["Is there a swimming pool?", "asdf"]
+    assert "a damaged line" in (tmp_path / "unanswered.jsonl").read_text(encoding="utf-8")
+    assert (tmp_path / "archive" / "removed.jsonl").read_text(encoding="utf-8").count("\n") == 2
+    assert log.remove_unanswered("asdf qwer") == 0 and log.remove_unanswered("???") == 0
+    log.unanswered("asdf qwer")  # asked again: listed again
+    assert len(log.report().unanswered) == 3
+
+
+def test_the_admin_removes_an_unanswered_question(pipeline, services, tmp_path):
+    settings = pipeline.settings.model_copy(update={"admin_token": "admin-secret", "data_dir": tmp_path / "data"})
+    admin = {"Authorization": "Bearer admin-secret"}
+    with TestClient(create_app(settings, services=services)) as client:
+        for question in ("zzqx wvvy plorp", "xqzz vyyw prolp"):
+            client.post("/api/chat", json={"message": question})
+        body = {"question": "zzqx wvvy plorp"}
+        assert client.post("/api/admin/unanswered/remove", json=body).status_code == 401
+        assert client.post("/api/admin/unanswered/remove", json=body, headers=admin).json() == {"removed": 1}
+        board = client.get("/api/admin/dashboard", headers=admin).json()
+        assert [row["question"] for row in board["unanswered"]] == ["xqzz vyyw prolp"]
+        assert board["totals"]["unanswered_open"] == 1 and board["totals"]["questions"] == 2
+        assert client.post("/api/admin/unanswered/remove", json=body, headers=admin).status_code == 404
+
+
 def test_the_api_saves_ratings_and_unanswered_questions(pipeline, services):
     app = create_app(pipeline.settings.model_copy(update={"rate_limit_per_minute": 0}), services=services)
     folder = pipeline.settings.data_dir / "feedback"

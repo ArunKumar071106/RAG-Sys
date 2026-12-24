@@ -78,6 +78,7 @@ test("the admin panel: password, dashboard, answering an unanswered question", a
   const user = await (await request.post("/api/users", { data: { name: "Ravi", phone: "9876501239" } })).json();
   const before = await (await request.post("/api/chat", { data: { message: question }, headers: { "X-Arivazhai-User": user.token } })).json();
   expect(before.mode).toBe("no_answer");
+  await request.post("/api/chat", { data: { message: "zzqx unwanted plorp" }, headers: { "X-Arivazhai-User": user.token } });
 
   await page.goto("/admin.html");
   await page.getByLabel("Password").fill("wrong");
@@ -92,6 +93,16 @@ test("the admin panel: password, dashboard, answering an unanswered question", a
 
   await page.getByRole("tab", { name: /Unanswered questions/ }).click();
   const row = page.locator(".admin-unanswered > div", { hasText: question });
+  // an unwanted question is removed after a confirmation; Cancel keeps it
+  const unwanted = page.locator(".admin-unanswered > div", { hasText: "zzqx unwanted plorp" });
+  page.once("dialog", (d) => d.dismiss());
+  await unwanted.getByRole("button", { name: "Remove" }).click();
+  await expect(unwanted).toHaveCount(1);
+  page.once("dialog", (d) => d.accept());
+  await unwanted.getByRole("button", { name: "Remove" }).click();
+  await expect(page.locator(".admin-toast")).toHaveText("Question removed.");
+  await expect(unwanted).toHaveCount(0);
+  await expect(row).toHaveCount(1);
   await row.getByRole("button", { name: "Answer" }).click();
   await expect(page.getByLabel("Question", { exact: true })).toHaveValue(question);
   await page.getByLabel("Answer", { exact: true }).fill("Yes. A 100 kW solar power plant on the roofs supplies a third of the campus's electricity.");

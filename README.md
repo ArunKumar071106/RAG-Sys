@@ -258,6 +258,8 @@ scripts\build_css.cmd               # Windows
     embedding model, Qdrant and the BM25 index (`answers` + `index` stages, in the background; only what changed is
     embedded). The panel says "Ready: visitors now get this answer." The next visitor asking it in any wording gets it,
     cited as "Answer from the admission office" (`/api/answers/<id>`). The monthly refresh keeps them.
+    **Remove** takes an unwanted question (a test, a joke) off the list and out of the daily report; it moves to
+    `DATA_DIR/feedback/archive/removed.jsonl`. It comes back only if someone asks it again.
   * **Your answers:** edit or delete (deleting takes it out of the index). **Visitors:** download the Excel file.
   * **Files:** upload notices, brochures or fee lists (PDF, Word .docx, .txt or .md, up to 20 MB; drop them or choose
     them). The text is read with its structure (PDF pages, Word headings, paragraphs and tables, Markdown headings) and

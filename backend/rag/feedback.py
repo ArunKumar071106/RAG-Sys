@@ -24,6 +24,8 @@ from email.message import EmailMessage
 from html import escape
 from pathlib import Path
 
+from rag.admin_answers import question_key
+
 log = logging.getLogger(__name__)
 
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
@@ -105,6 +107,33 @@ class FeedbackLog:
             for name in present:
                 (self.folder / name).replace(archive / name)
             return stamp
+
+    def remove_unanswered(self, question: str) -> int:
+        """The admin's "Remove" on an unwanted question: every time it was asked leaves the unanswered list and
+        the daily report. The entries move to archive/removed.jsonl. Returns how many there were."""
+        key = question_key(question)
+        path = self.folder / "unanswered.jsonl"
+        if not key:
+            return 0
+        with self._lock:
+            if not path.exists():
+                return 0
+            kept, removed = [], []
+            for line in path.read_text(encoding="utf-8").splitlines():
+                try:
+                    same = question_key(json.loads(line)["question"]) == key
+                except (ValueError, KeyError, TypeError):
+                    same = False
+                (removed if same else kept).append(line + "\n")
+            if removed:
+                archive = self.folder / "archive"
+                archive.mkdir(parents=True, exist_ok=True)
+                with open(archive / "removed.jsonl", "a", encoding="utf-8") as fh:
+                    fh.writelines(removed)
+                fresh = path.with_suffix(".tmp")
+                fresh.write_text("".join(kept), encoding="utf-8")
+                fresh.replace(path)
+            return len(removed)
 
     # the time of the last emailed report: the next one starts there
     def last_sent(self) -> datetime | None:

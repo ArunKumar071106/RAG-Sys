@@ -19,6 +19,7 @@ Endpoints (all under /api):
   GET  /admin/users.xlsx     the visitors' names and phone numbers (Bearer ADMIN_TOKEN)
   GET/POST/DELETE /admin/files[/{id}]  uploaded PDF / Word / text files; indexed like pages (Bearer ADMIN_TOKEN)
   GET  /files/{id}           an uploaded file (the source page of its citations)
+  POST /admin/unanswered/remove  take an unwanted question off the unanswered list (Bearer ADMIN_TOKEN)
   POST /admin/reset-dashboard  the dashboard starts from zero (the logs are archived) (Bearer ADMIN_TOKEN)
 
 Everything else is the chat page from frontend/ (plain HTML, CSS and JavaScript), so
@@ -98,6 +99,10 @@ class AnswerRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     answer: str = Field(min_length=1, max_length=8000)
     resolves: list[str] = Field(default_factory=list, max_length=50)  # the unanswered questions it answers
+
+
+class RemoveQuestionRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=600)
 
 
 class SearchRequest(BaseModel):
@@ -374,6 +379,14 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         if not admin_answers.delete(answer_id):
             raise HTTPException(status_code=404, detail="Answer not found")
         return saved(None, request)
+
+    @app.post("/api/admin/unanswered/remove", dependencies=[admin_only])
+    def remove_unanswered(body: RemoveQuestionRequest):
+        """Take an unwanted question off the unanswered list (kept in the archive folder)."""
+        removed = feedback.remove_unanswered(body.question) if feedback else 0
+        if not removed:
+            raise HTTPException(status_code=404, detail="This question is not on the list any more.")
+        return {"removed": removed}
 
     @app.post("/api/admin/reset-dashboard", dependencies=[admin_only])
     def reset_dashboard():

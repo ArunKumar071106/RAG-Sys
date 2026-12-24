@@ -1,7 +1,7 @@
 /*
  * The admin panel (admin.html): sign in with the admin password (ADMIN_TOKEN), then
  *   Dashboard            frequent questions, when people ask (hour, weekday, day), answer times, ratings
- *   Unanswered questions answer them: the answer is chunked and indexed like a website page
+ *   Unanswered questions remove unwanted ones, or answer them: the answer is chunked and indexed like a website page
  *   Your answers         edit or delete them
  *   Visitors             download the Excel file of names and mobile numbers
  * The password is kept for this browser tab only (sessionStorage). Everything is built with DOM
@@ -282,7 +282,7 @@
     }
     rows.forEach((row) => {
       list.append(el("div", { class: "admin-card flex flex-wrap items-center gap-3 !px-5 !py-4" + (row.answered ? " opacity-70" : "") }, [
-        el("div", { class: "min-w-0 flex-1" }, [
+        el("div", { class: "min-w-0 flex-1 max-phone:w-full max-phone:flex-none" }, [
           el("p", { class: "m-0 font-medium text-ink", dir: "auto", text: row.question }),
           el("p", { class: "m-0 mt-0.5 text-[0.8125rem] text-muted", text: "Asked " + row.count + " time" + (row.count === 1 ? "" : "s") + " · last " + when(row.last_asked) }),
         ]),
@@ -290,8 +290,23 @@
           ? el("span", { class: "inline-flex items-center gap-1 rounded-md bg-[#e6f4ea] px-2.5 py-1 text-[0.8125rem] font-semibold text-[#1e5e2f]" }, [icon("check"), "Answered"])
           : el("button", { type: "button", class: "admin-btn admin-btn--main",
                            text: "Answer", onclick: () => openEditor({ question: row.question, resolves: [row.question] }) }),
+        el("button", { type: "button", class: "admin-btn admin-btn--danger", "aria-label": "Remove: " + row.question,
+                       text: "Remove", onclick: () => removeUnanswered(row) }),
       ]));
     });
+  }
+
+  async function removeUnanswered(row) {
+    if (!window.confirm("Remove this question from the list?\n\n" + row.question +
+                        (row.answered ? "\n\nYour answer to it stays." : ""))) return;
+    try {
+      await call("/api/admin/unanswered/remove", { method: "POST", body: JSON.stringify({ question: row.question }) });
+      toast("Question removed.");
+    } catch (err) {
+      if (err.message === "signed out") return;
+      toast(err.message);
+    }
+    loadAll();
   }
 
   async function loadAnswers() {
