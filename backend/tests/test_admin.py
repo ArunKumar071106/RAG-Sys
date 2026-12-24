@@ -114,6 +114,25 @@ def test_dashboard_counts_questions_and_their_times(pipeline, services):
     assert any(row["question"] == "zzqx wvvy plorp" and not row["answered"] for row in board["unanswered"])
 
 
+def test_questions_are_listed_by_how_often_or_newest_first(tmp_path):
+    from rag.dashboard import build_dashboard
+    from rag.feedback import FeedbackLog
+
+    settings = make_settings(tmp_path / "data")
+    log = FeedbackLog(settings.data_dir / "feedback")
+    for question in ("Is there a pool?", "Bus to Madurai?", "bus to madurai", "Is there a gym?", "IS THERE A POOL", "is there a pool", "Any clubs?"):
+        log.asked(question, "no_answer", 1.0)
+        log.unanswered(question)
+    AnswerStore(settings.data_dir / "admin").save("Any clubs?", "Yes, ten clubs.")
+    board = build_dashboard(settings, log)
+    assert [r["question"] for r in board["top_questions"]] == ["Is there a pool?", "Bus to Madurai?", "Is there a gym?", "Any clubs?"]
+    assert [r["question"] for r in board["newest_questions"]] == ["Any clubs?", "Is there a pool?", "Is there a gym?", "Bus to Madurai?"]
+    # the unanswered list: the same orders, with the answered question at the end
+    assert [r["question"] for r in board["unanswered"]] == ["Is there a pool?", "Bus to Madurai?", "Is there a gym?", "Any clubs?"]
+    assert [r["question"] for r in board["unanswered_newest"]] == ["Is there a pool?", "Is there a gym?", "Bus to Madurai?", "Any clubs?"]
+    assert board["unanswered_newest"][-1]["answered"] and board["totals"]["unanswered_open"] == 3
+
+
 def test_admin_answers_are_chunked_like_pages(settings):
     store = AnswerStore(settings.data_dir / "admin")
     entry = store.save("Is there a canteen?", "Yes. The canteen is open 8 AM to 6 PM.\n\nIt serves lunch.",

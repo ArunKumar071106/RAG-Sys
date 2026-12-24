@@ -14,19 +14,23 @@ from rag.admin_answers import AnswerStore, question_key
 from rag.feedback import FeedbackLog
 
 
-def _group(entries: list[dict]) -> list[dict]:
-    """One row per question (ignoring capitals and punctuation): how often, and when last asked."""
+def _group(entries: list[dict], newest: bool = False) -> list[dict]:
+    """One row per question (ignoring capitals and punctuation): how often, and when last asked.
+    The most asked first, or the last asked first (``newest``; the logs are in the order of asking)."""
     counts: Counter[str] = Counter()
     first: dict[str, str] = {}
     last: dict[str, str] = {}
-    for entry in entries:
+    place: dict[str, int] = {}
+    for i, entry in enumerate(entries):
         key = question_key(entry["question"])
         if not key:
             continue
         counts[key] += 1
         first.setdefault(key, entry["question"])
         last[key] = max(last.get(key, ""), entry["at"])
-    return [{"key": k, "question": first[k], "count": n, "last_asked": last[k]} for k, n in counts.most_common()]
+        place[key] = i
+    keys = sorted(place, key=place.__getitem__, reverse=True) if newest else [k for k, _ in counts.most_common()]
+    return [{"key": k, "question": first[k], "count": counts[k], "last_asked": last[k]} for k in keys]
 
 
 def build_dashboard(settings, feedback: FeedbackLog | None, users_count: int = 0, days: int = 30) -> dict:
@@ -56,11 +60,12 @@ def build_dashboard(settings, feedback: FeedbackLog | None, users_count: int = 0
     answered = sum(e.get("mode") not in ("no_answer", "error") for e in questions)
     today = now.strftime("%Y-%m-%d")
 
-    open_questions = []
-    for row in _group(unanswered):
-        row["answered"] = row["key"] in resolved
-        open_questions.append(row)
-    open_questions.sort(key=lambda r: (r["answered"], -r["count"]))
+    def with_answered(rows: list[dict]) -> list[dict]:
+        for row in rows:
+            row["answered"] = row["key"] in resolved
+        return sorted(rows, key=lambda r: r["answered"])  # still waiting first, otherwise in the same order
+
+    open_questions = with_answered(_group(unanswered))
 
     return {
         "timezone": settings.dashboard_timezone,
@@ -78,11 +83,13 @@ def build_dashboard(settings, feedback: FeedbackLog | None, users_count: int = 0
             "median_seconds": round(median(times), 1) if times else None,
         },
         "top_questions": _group(questions)[:20],
+        "newest_questions": _group(questions, newest=True)[:20],
         "by_hour": by_hour,
         "by_weekday": by_weekday,
         "daily": daily,
         "busiest_hour": max(range(24), key=lambda h: by_hour[h]) if questions else None,
         "unanswered": open_questions[:200],
+        "unanswered_newest": with_answered(_group(unanswered, newest=True))[:200],
         "not_helpful": [{"at": r["at"], "question": r["question"], "comment": r.get("comment", "")}
                         for r in ratings if r.get("rating") == "down"][-50:][::-1],
     }

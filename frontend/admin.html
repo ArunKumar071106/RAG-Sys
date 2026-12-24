@@ -71,7 +71,15 @@
         </div>
         <figure class="admin-card m-0" data-chart="daily"></figure>
         <section class="admin-card" aria-labelledby="top-title">
-          <h2 id="top-title" class="admin-h2 !mb-3">Most frequent questions</h2>
+          <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h2 id="top-title" class="admin-h2 !mb-0">Most frequent questions</h2>
+          <label class="ml-auto flex items-center gap-2 text-[0.875rem] text-muted max-phone:ml-0 max-phone:w-full">Sort by
+            <select class="admin-top-sort admin-input !min-h-10 !w-auto !px-2.5 font-medium max-phone:!w-full max-phone:flex-1">
+              <option value="count" selected>Most asked first</option>
+              <option value="newest">Newest first</option>
+            </select>
+          </label>
+          </div>
           <div class="admin-top overflow-x-auto"></div>
         </section>
         <section class="admin-card" aria-labelledby="down-title">
@@ -81,7 +89,15 @@
       </section>
 
       <section id="tab-unanswered" role="tabpanel" aria-labelledby="t-unanswered" class="flex flex-col gap-4" hidden>
-        <h1 class="admin-h1">Questions the website does not answer</h1>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="admin-h1">Questions the website does not answer</h1>
+          <label class="ml-auto flex items-center gap-2 text-[0.875rem] text-muted max-phone:ml-0 max-phone:w-full">Sort by
+            <select class="admin-unanswered-sort admin-input !min-h-10 !w-auto !px-2.5 font-medium max-phone:!w-full max-phone:flex-1">
+              <option value="count" selected>Most asked first</option>
+              <option value="newest">Newest first</option>
+            </select>
+          </label>
+        </div>
         <p class="admin-lead">Write the answer once: Arivazhai splits it into passages, indexes it for search (the same steps as the
           website's pages), and gives it to everyone who asks, in any wording, citing "Answer from the admission office".</p>
         <div class="admin-unanswered flex flex-col gap-3"></div>

@@ -251,13 +251,14 @@ scripts\build_css.cmd               # Windows
   * **Dashboard:** questions in the last 7 / 30 / 90 days, today, answered share, questions waiting for an answer,
     visitors, answer time (average and median), thumbs up / down; when people ask (hour of the day and day of the week, in
     `DASHBOARD_TIMEZONE`) and questions per day as column charts (hover or focus a column for its number, or "Show as a
-    table"); the most frequent questions; answers marked not helpful with what was wrong. From `DATA_DIR/feedback/`
+    table"); the most frequent questions (or, with **Sort by**, the newest); answers marked not helpful with what was wrong. From `DATA_DIR/feedback/`
     (`questions.jsonl` has every question, its time, how it was answered and how long it took).
   * **Unanswered questions → Answer:** the admin writes the answer once. It is stored in `DATA_DIR/admin/answers.json`
     and goes through the **same steps as a website page**: the structure-aware chunker (the question is the title), the
     embedding model, Qdrant and the BM25 index (`answers` + `index` stages, in the background; only what changed is
     embedded). The panel says "Ready: visitors now get this answer." The next visitor asking it in any wording gets it,
     cited as "Answer from the admission office" (`/api/answers/<id>`). The monthly refresh keeps them.
+    **Sort by** lists the most asked or the newest first; answered ones stay at the end.
     **Remove** takes an unwanted question (a test, a joke) off the list and out of the daily report; it moves to
     `DATA_DIR/feedback/archive/removed.jsonl`. It comes back only if someone asks it again.
   * **Your answers:** edit or delete (deleting takes it out of the index). **Visitors:** download the Excel file.

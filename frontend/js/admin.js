@@ -236,9 +236,23 @@
     ]);
   }
 
+  let board = null; // the figures on screen: sorting needs no new request
+
+  /** The dashboard's question list: the most asked, or the newest. */
+  function renderTop() {
+    const newest = $(".admin-top-sort").value === "newest";
+    $("#top-title").textContent = newest ? "Newest questions" : "Most frequent questions";
+    $(".admin-top").replaceChildren(questionsTable(newest ? board.newest_questions : board.top_questions, [
+      ["Question", (r) => r.question],
+      ["Asked", (r) => String(r.count), "text-right tabular-nums"],
+      ["Last asked", (r) => when(r.last_asked), "whitespace-nowrap max-phone:whitespace-normal"],
+    ]));
+  }
+
   async function loadDashboard() {
     const days = $(".admin-days").value;
     const data = await getJson("/api/admin/dashboard?days=" + days);
+    board = data;
     const t = data.totals;
     $(".admin-tiles").replaceChildren(
       tile("Questions", t.questions, "last " + data.days + " days"),
@@ -257,11 +271,7 @@
     columnChart($('[data-chart="daily"]'), "Questions per day",
       data.daily.map((d) => new Date(d.date + "T00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })),
       data.daily.map((d) => d.count), (l, v) => l + ": " + v + " question" + (v === 1 ? "" : "s"));
-    $(".admin-top").replaceChildren(questionsTable(data.top_questions, [
-      ["Question", (r) => r.question],
-      ["Asked", (r) => String(r.count), "text-right tabular-nums"],
-      ["Last asked", (r) => when(r.last_asked), "whitespace-nowrap max-phone:whitespace-normal"],
-    ]));
+    renderTop();
     $(".admin-down").replaceChildren(questionsTable(data.not_helpful, [
       ["Question", (r) => r.question],
       ["What was wrong", (r) => r.comment || "–"],
@@ -269,11 +279,12 @@
     ]));
     $('[data-count="unanswered"]').textContent = t.unanswered_open ? String(t.unanswered_open) : "";
     $(".admin-users-count").textContent = t.users + " visitor" + (t.users === 1 ? "" : "s") + " so far.";
-    renderUnanswered(data.unanswered);
+    renderUnanswered();
   }
 
   // ------------------------------------------------------------------ unanswered questions and answers
-  function renderUnanswered(rows) {
+  function renderUnanswered() {
+    const rows = $(".admin-unanswered-sort").value === "newest" ? board.unanswered_newest : board.unanswered;
     const list = $(".admin-unanswered");
     list.replaceChildren();
     if (!rows.length) {
@@ -533,6 +544,8 @@
     }
   }
   $(".admin-days").addEventListener("change", loadAll);
+  $(".admin-top-sort").addEventListener("change", () => board && renderTop());
+  $(".admin-unanswered-sort").addEventListener("change", () => board && renderUnanswered());
   $(".admin-refresh").addEventListener("click", loadAll);
 
   showTab($(".admin-tab"));

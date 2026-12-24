@@ -78,6 +78,7 @@ test("the admin panel: password, dashboard, answering an unanswered question", a
   const user = await (await request.post("/api/users", { data: { name: "Ravi", phone: "9876501239" } })).json();
   const before = await (await request.post("/api/chat", { data: { message: question }, headers: { "X-Arivazhai-User": user.token } })).json();
   expect(before.mode).toBe("no_answer");
+  await request.post("/api/chat", { data: { message: question }, headers: { "X-Arivazhai-User": user.token } }); // asked twice
   await request.post("/api/chat", { data: { message: "zzqx unwanted plorp" }, headers: { "X-Arivazhai-User": user.token } });
 
   await page.goto("/admin.html");
@@ -91,7 +92,15 @@ test("the admin panel: password, dashboard, answering an unanswered question", a
   await expect(page.locator(".admin-top")).toContainText(question);
   await page.screenshot({ path: join(SHOTS, "admin-dashboard.png"), fullPage: true });
 
+  // the most asked first, or the newest first
+  await page.locator("#tab-dashboard").getByLabel("Sort by").selectOption({ label: "Newest first" });
+  await expect(page.getByRole("heading", { name: "Newest questions" })).toBeVisible();
+  await expect(page.locator(".admin-top tbody tr").first()).toContainText("zzqx unwanted plorp");
   await page.getByRole("tab", { name: /Unanswered questions/ }).click();
+  const place = async (text) => (await page.locator(".admin-unanswered > div").allTextContents()).findIndex((t) => t.includes(text));
+  expect(await place(question)).toBeLessThan(await place("zzqx unwanted plorp"));
+  await page.locator("#tab-unanswered").getByLabel("Sort by").selectOption({ label: "Newest first" });
+  expect(await place("zzqx unwanted plorp")).toBe(0);
   const row = page.locator(".admin-unanswered > div", { hasText: question });
   // an unwanted question is removed after a confirmation; Cancel keeps it
   const unwanted = page.locator(".admin-unanswered > div", { hasText: "zzqx unwanted plorp" });
