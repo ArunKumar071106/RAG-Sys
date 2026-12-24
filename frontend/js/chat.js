@@ -1113,6 +1113,20 @@
       });
     }
 
+    /** "How your details are used", under the sign-in form. */
+    function setupPrivacyNote(form) {
+      const link = form.querySelector(".chat-login__privacy");
+      const note = section.querySelector(".privacy-note");
+      if (!link || !note) return;
+      const email = note.querySelector(".privacy-note__email");
+      email.textContent = A.site.emails.find((address) => address.startsWith("admissions")) || A.site.emails[0];
+      email.href = "mailto:" + email.textContent;
+      link.addEventListener("click", () => {
+        if (typeof note.showModal === "function") note.showModal();
+        else note.setAttribute("open", "");
+      });
+    }
+
     /** The sign-in form (name + mobile number) and "Not you?". */
     function setupSignIn() {
       const form = section.querySelector(".chat-login");
@@ -1141,6 +1155,7 @@
         if (first) first.focus();
       });
       if (!form) return;
+      setupPrivacyNote(form);
       const nameField = form.querySelector("#login-name");
       const phoneField = form.querySelector("#login-phone");
       const countryField = form.querySelector("#login-country");

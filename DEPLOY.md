@@ -250,6 +250,8 @@ use an internal certificate if the microphone is wanted.
   admission office only. Failed attempts are rate-limited.
 * Personal data: visitors' names and mobile numbers are stored in `rag_data` → `admin/users.xlsx`, reachable only
   through the admin panel. Include the server in the college's data-protection practices.
+* The sign-in form tells visitors what is saved and that questions go to Google's Gemini ("How your details are used").
+  The college should read and approve this text before the launch; it is in `frontend/js/i18n.js`, English and Tamil.
 * Apply OS updates monthly: `sudo apt update && sudo apt upgrade -y`.
 
 ---

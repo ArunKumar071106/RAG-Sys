@@ -65,7 +65,7 @@ _WORDS: dict[str, str] = {
     "timing": "neram naeram",
 }
 # also English words, names or short forms ("Mr. Nalla", "EPO"): Tamil only beside another Tamil word
-_WEAK = set("epo ena panam pathi patri nan nalla sera theva vendi panna ponnu manavar inga anal ean achu neram vela illa anga namma enga "
+_WEAK = set("epo ena panam pathi patri nan nalla sera theva vendi panna ponnu manavar inga anal ean achu neram vela illa anga namma "
             "unga antha appa ithu athu ethu intha ellam varum".split())
 # endings of Tamil verbs and nouns, trusted only for words the website never uses (names end like this too)
 _ENDING_RE = re.compile(r"\w{2,}(?:unga|inga|anum|alama|laama|kuma|vanga|kanga|kku|ukku|uku|radhu|rathu|kiradhu|kirathu|"
@@ -87,10 +87,14 @@ _TOPICS = set(list(_WORDS)[list(_WORDS).index("fees"):])
 _WEAK_SOUNDS = {_sound(w) for w in _WEAK}
 
 
+def _doubtful(word: str) -> bool:
+    return _sound(word) in _WEAK_SOUNDS and word.lower() != "enna"  # "enna" is only Tamil, unlike "ENA"
+
+
 def tamil_words(text: str) -> list[str]:
     """The Tamil words typed in English letters; [] when the only ones could as well be English or names."""
     found = [w for w in _LATIN_WORD_RE.findall(text) if _sound(w) in _MEANING]
-    strong = [w for w in found if _sound(w) not in _WEAK_SOUNDS]
+    strong = [w for w in found if not _doubtful(w)]
     return found if strong or len(found) >= 2 else []
 
 

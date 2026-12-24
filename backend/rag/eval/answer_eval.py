@@ -3,20 +3,30 @@
 Retrieval metrics (Recall@K, MRR) only check that the right page is found; an answer can still quote
 the wrong section of it. Each line of the question file is {"question": ..., "expect": [...]}: the
 answer passes when it contains one of the expected strings (case-insensitive).
+
+Optional, for the live check with the AI model (live_eval.py): "language" the answer must be written in,
+"before" the questions asked earlier in the same chat, "hints" what the chat page sends with the question.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from rag.llm.language import LanguageHints, has_tamil_letters
+from rag.retrieval.tanglish import tamil_words
 
 
 @dataclass
 class AnswerCase:
     question: str
     expect: list[str]
+    language: str = ""  # english, tamil or thanglish; "" is not checked
+    before: list[str] = field(default_factory=list)
+    hints: LanguageHints = field(default_factory=LanguageHints)
 
 
 @dataclass
@@ -40,13 +50,25 @@ def load_cases(path: Path) -> list[AnswerCase]:
         line = line.strip()
         if line and not line.startswith("//"):
             row = json.loads(line)
-            cases.append(AnswerCase(row["question"], list(row["expect"])))
+            cases.append(AnswerCase(row["question"], list(row["expect"]), row.get("language", ""), list(row.get("before", [])),
+                                    LanguageHints(**row.get("hints", {}))))
     return cases
 
 
 def passes(answer: str, expect: list[str]) -> bool:
     text = answer.lower()
     return any(e.lower() in text for e in expect)
+
+
+def answer_language(answer: str) -> str:
+    """The language an answer is written in. Names, course titles and links stay English in every language, so
+    a Tamil answer needs only a quarter of its letters in Tamil, and a Thanglish one a few Tamil words."""
+    text = re.sub(r"\[[SI]\d+\]|\]\([^)]*\)|https?://\S+|\S+@\S+", " ", answer)
+    letters = [ch for ch in text if ch.isalpha()]
+    if sum(has_tamil_letters(ch) for ch in letters) >= max(1, 0.25 * len(letters)):
+        return "tamil"
+    needed = 1 if len(text.split()) <= 15 else 2
+    return "thanglish" if len(tamil_words(text)) >= needed else "english"
 
 
 async def _run(answers, cases: list[AnswerCase]) -> AnswerReport:

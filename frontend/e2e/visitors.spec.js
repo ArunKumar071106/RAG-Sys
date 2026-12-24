@@ -71,6 +71,23 @@ test("a visitor signs in with name and number, and the chat comes back after a r
   await expect(page.locator(".message--user")).toHaveCount(0);
 });
 
+test("the sign-in says how the visitor's details are used", async ({ page }) => {
+  await page.goto("/");
+  const link = page.getByRole("button", { name: "How your details are used" });
+  await link.focus();
+  await page.keyboard.press("Enter");
+  const note = page.getByRole("dialog", { name: "How your details are used" });
+  await expect(note).toContainText("Your name and mobile number are not added.");
+  await expect(note.getByRole("link")).toHaveAttribute("href", "mailto:admissions@aaacet.ac.in");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.keyboard.press("Escape");
+  await expect(note).toBeHidden();
+  await expect(link).toBeFocused();
+  await link.click();
+  await note.getByRole("button", { name: "Close" }).click();
+  await expect(note).toBeHidden();
+});
+
 test("the admin panel: password, dashboard, answering an unanswered question", async ({ page, request }, info) => {
   test.skip(info.project.name !== "desktop", "one run is enough: it changes the shared demo index");
   const question = "Is there a solar power plant on the campus?";

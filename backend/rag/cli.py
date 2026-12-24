@@ -15,7 +15,7 @@
     python -m rag.cli eval [--questions eval/questions.jsonl] [--k 5]
     python -m rag.cli eval-answers [--questions eval/answers_aaacet.jsonl]
     python -m rag.cli eval-facts [--verbose]  # which facts of each answer are lost, and where
-    python -m rag.cli eval-live [--limit N] [--pause S]  # the answer checks with your real setup (Gemini), as a report
+    python -m rag.cli eval-live [--languages] [--limit N]  # the answer checks with your real setup (Gemini), as a report
     python -m rag.cli feedback-report [--send] [--all] [--test-email]  # unanswered questions and thumbs up / down
     python -m rag.cli demo                  # build + index the fictional demo site (offline)
 """
@@ -243,13 +243,17 @@ def cmd_eval_facts(args, settings) -> int:
     return 0
 
 
+LANGUAGE_QUESTIONS = BACKEND_DIR / "eval" / "answers_aaacet_languages.jsonl"
+
+
 def cmd_eval_live(args, settings) -> int:
     """The answer checks through the real setup (search model, Qdrant, AI model); writes a report."""
     from rag.eval.answer_eval import load_cases
     from rag.eval.live_eval import run_live, write_report
 
     logging.getLogger("rag").setLevel(logging.WARNING)
-    cases = [c for path in args.questions for c in load_cases(Path(path))][: args.limit or None]
+    files = [LANGUAGE_QUESTIONS] if args.languages else args.questions
+    cases = [c for path in files for c in load_cases(Path(path))][: args.limit or None]
     services = _services(settings)
     if services.answers is None:
         print(f"The assistant could not start: {services.error}")
@@ -258,7 +262,7 @@ def cmd_eval_live(args, settings) -> int:
     report = asyncio.run(run_live(services.answers, cases, pause=args.pause))
     services.close()
     path = write_report(report, settings.data_dir / "reports")
-    print(f"\n{report.passed} of {len(report.results)} answers contain the expected fact. Report: {path}")
+    print(f"\n{report.markdown()}\n{report.passed} of {len(report.results)} passed. Report: {path}")
     return 0
 
 
@@ -351,7 +355,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--verbose", action="store_true", help="one line per question with the facts it misses")
     p = sub.add_parser("eval-live")
     p.add_argument("--questions", nargs="+", default=[str(BACKEND_DIR / "eval" / "answers_aaacet.jsonl"),
-                                                       str(BACKEND_DIR / "eval" / "answers_aaacet_holdout.jsonl")])
+                                                       str(BACKEND_DIR / "eval" / "answers_aaacet_holdout.jsonl"),
+                                                       str(LANGUAGE_QUESTIONS)])
+    p.add_argument("--languages", action="store_true", help="only the Tamil, Thanglish and conversation questions")
     p.add_argument("--limit", type=int, default=0, help="only the first N questions")
     p.add_argument("--pause", type=float, default=4.0, help="seconds between questions (Gemini free tier: a few a minute)")
     p = sub.add_parser("feedback-report")

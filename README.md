@@ -288,9 +288,14 @@ scripts\build_css.cmd               # Windows
   python -m rag.cli feedback-report --send         # email it now
   ```
 * **The live check.** `python -m rag.cli eval-live` asks the answer-check questions through your real setup (search
-  model, Qdrant, Gemini) and writes `data/reports/live-eval-<date>.md`: what passed, what failed with the answer
-  given, whether the AI wrote it, and how long it took. It pauses 4 s between questions for Gemini's free tier
-  (`--pause`, `--limit N` for a quick run).
+  model, Qdrant, Gemini), prints a report and writes it to `data/reports/live-eval-<date>.md`: what passed, what failed
+  with the answer given, whether the AI wrote it, and how long it took. It pauses 4 s between questions for Gemini's
+  free tier (`--pause`, `--limit N` for a quick run). `--languages` asks only the 30 Tamil, Thanglish and conversation
+  questions (`backend/eval/answers_aaacet_languages.jsonl`) and also checks that each answer is in the right language.
+* **What visitors are told** (`privacyName` ... in `frontend/js/i18n.js`, under "How your details are used" at the
+  sign-in): the name and mobile number are kept on the server, questions and feedback are saved without the name,
+  questions and the recent chat go to Google's Gemini, the browser turns speech into text, and the chat is kept on the
+  device. Keep it true when something new is saved or sent.
 
 ### Talking to a person, voice and Tamil (`frontend/js/`)
 * **"Need to talk to someone?"** under every answer: call the admission office, email it, and WhatsApp once the

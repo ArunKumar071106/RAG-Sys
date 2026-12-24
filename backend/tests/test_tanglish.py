@@ -15,6 +15,8 @@ from tests.test_answers import ScriptedLLM, service
     ("principal yaaru", "principal who"),
     ("bus vasadhi irukkaa", "bus facilities available"),
     ("epdi apply panradhu", "how apply"),
+    ("TNEA counselling code enna", "TNEA counselling code what"),
+    ("hostel enga", "hostel where"),
 ])
 def test_tamil_in_english_letters_becomes_english(question, english):
     assert is_tamil(question)

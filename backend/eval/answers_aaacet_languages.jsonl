@@ -1,0 +1,41 @@
+// Tamil, Thanglish and conversation questions for the real AAACET website, for the live check with the AI model:
+//   python -m rag.cli eval-live --languages
+// "expect": one of these must be in the answer (numbers and names, or the usual Tamil word for them).
+// "language": the answer must be written in it. "before": what the visitor asked earlier in the same chat.
+// "hints": what the chat page sends (rag/llm/language.py): via "picked" is a suggestion, "voice" is spoken.
+
+// Tamil keypad
+{"question": "பி.இ. / பி.டெக் சேர்க்கைக்கு தகுதி என்ன?", "expect": ["45%", "45 %", "45 சதவீத"], "language": "tamil"}
+{"question": "TNEA கவுன்சிலிங் கோடு என்ன?", "expect": ["4680"], "language": "tamil"}
+{"question": "கம்ப்யூட்டர் சயின்ஸ் துறையில் எத்தனை இடங்கள் உள்ளன?", "expect": ["180"], "language": "tamil"}
+{"question": "சேர்க்கைக்கு என்னென்ன ஆவணங்கள் தேவை?", "expect": ["Transfer Certificate", "மாற்றுச் சான்றிதழ்", "மாற்று சான்றிதழ்", "ஆதார்", "Aadhar", "Aadhaar"], "language": "tamil"}
+{"question": "கல்லூரி முதல்வர் யார்?", "expect": ["Sekar", "சேகர்"], "language": "tamil"}
+{"question": "கல்லூரியின் தொலைபேசி எண் என்ன?", "expect": ["04562-251111", "04562 251111", "18004258807", "1800 425 8807"], "language": "tamil"}
+{"question": "மதுரையிலிருந்து கல்லூரிப் பேருந்து எத்தனை மணிக்குப் புறப்படும்?", "expect": ["6:50", "7:00", "7.00"], "language": "tamil"}
+{"question": "மாணவர்களுக்கும் மாணவிகளுக்கும் தனித்தனி விடுதிகள் உள்ளதா?", "expect": ["விடுதி", "hostel"], "language": "tamil"}
+{"question": "கட்-ஆஃப் 180 இருந்தால் உதவித்தொகை கிடைக்குமா?", "expect": ["180"], "language": "tamil"}
+{"question": "எஸ்.சி. / எஸ்.டி. மாணவர்களுக்கு குறைந்தபட்ச மதிப்பெண் எவ்வளவு?", "expect": ["40%", "40 %", "40 சதவீத"], "language": "tamil"}
+{"question": "கல்லூரி எங்கே உள்ளது?", "expect": ["Amathur", "ஆமத்தூர்", "ஆமாத்தூர்", "அமத்தூர்", "Sivakasi", "சிவகாசி"], "language": "tamil"}
+{"question": "சேர்க்கைக்கு யாரைத் தொடர்பு கொள்ள வேண்டும்?", "expect": ["9688449326", "7373527252", "96884 49326", "73735 27252"], "language": "tamil"}
+
+// Thanglish (Tamil on an English keypad)
+{"question": "BE admission ku enna eligibility venum", "expect": ["45%", "45 %", "45 percent"], "language": "thanglish"}
+{"question": "TNEA counselling code enna", "expect": ["4680"], "language": "thanglish"}
+{"question": "AI&DS la ethana seat iruku", "expect": ["120"], "language": "thanglish"}
+{"question": "admission ku enna documents kondu varanum", "expect": ["Transfer Certificate", "Aadhar", "Aadhaar", "Community Certificate"], "language": "thanglish"}
+{"question": "principal yaaru", "expect": ["Sekar"], "language": "thanglish"}
+{"question": "college phone number enna", "expect": ["04562-251111", "04562 251111", "18004258807", "1800 425 8807"], "language": "thanglish"}
+{"question": "sivakasi la irundhu college bus iruka", "expect": ["Sivakasi"], "language": "thanglish"}
+{"question": "ponnungaluku thani hostel irukka", "expect": ["hostel"], "language": "thanglish"}
+{"question": "enaku 180 cutoff iruku scholarship kidaikuma", "expect": ["180"], "language": "thanglish"}
+{"question": "library la wifi iruka", "expect": ["Wi-Fi", "WiFi", "Wi Fi"], "language": "thanglish"}
+{"question": "college enga iruku", "expect": ["Amathur", "Sivakasi"], "language": "thanglish"}
+{"question": "admission ku yaara contact pannanum", "expect": ["9688449326", "7373527252", "96884 49326", "73735 27252"], "language": "thanglish"}
+
+// One conversation, one language: it changes only with the visitor
+{"before": ["hostel la enna facilities iruku"], "question": "bus?", "expect": ["bus"], "language": "thanglish"}
+{"before": ["விடுதி வசதிகள் என்ன?"], "question": "Which PG courses are offered?", "hints": {"via": "picked"}, "expect": ["M.E", "எம்.இ", "எம்.இ."], "language": "tamil"}
+{"before": ["What is the TNEA counselling code of AAACET?"], "question": "tamil la sollunga", "expect": ["4680"], "language": "tamil"}
+{"before": ["Reply in Tamil"], "question": "What is the intake for CSE?", "expect": ["180"], "language": "tamil"}
+{"before": ["கல்லூரி முதல்வர் யார்?"], "question": "What is the TNEA counselling code of AAACET?", "expect": ["4680"], "language": "english"}
+{"question": "TNEA counselling code", "hints": {"via": "voice", "setting": "ta"}, "expect": ["4680"], "language": "tamil"}
