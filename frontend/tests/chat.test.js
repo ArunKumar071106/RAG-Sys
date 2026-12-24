@@ -53,7 +53,7 @@ describe("the chat", () => {
 
     type("How do I get admission?");
     expect(chatCalls(fetchMock)).toHaveLength(1);
-    expect(JSON.parse(chatCalls(fetchMock)[0][1].body)).toEqual({ message: "How do I get admission?", history: [] });
+    expect(JSON.parse(chatCalls(fetchMock)[0][1].body)).toEqual({ message: "How do I get admission?", history: [], language: { setting: "en", via: "typed", earlier: "", requested: false } });
     expect($(".message--user").textContent).toContain("How do I get admission?");
     expect($('[role="status"]').textContent).toContain("Searching the official website");
     expect(field().value).toBe("");
@@ -102,7 +102,7 @@ describe("the chat", () => {
     await flush();
     expect($('.chat__log [role="alert"]')).toBeNull();
     expect($$(".message--user")).toHaveLength(1); // the question is asked again, not repeated
-    expect(JSON.parse(chatCalls(fetchMock)[1][1].body)).toEqual({ message: "What are the library timings?", history: [] });
+    expect(JSON.parse(chatCalls(fetchMock)[1][1].body)).toEqual({ message: "What are the library timings?", history: [], language: { setting: "en", via: "typed", earlier: "", requested: false } });
   });
 
   it("sends the earlier turns, offers next questions under the latest answer only, and New chat starts over", async () => {

@@ -596,6 +596,7 @@
     let timer = null;
     let request = null;
     let disabled = false;
+    let via = "typed"; // how the question came: "typed", "voice", or "picked" from the suggestions
 
     const trimmed = () => field.value.trim();
     const isOpen = () => !list.hidden && suggestions.length > 0;
@@ -603,6 +604,7 @@
     /** A suggested question is only written into the box, to read or change first; Enter or Send asks it. */
     function fill(text) {
       typed = false;
+      via = "picked";
       field.value = text;
       clearSuggestions();
       refresh();
@@ -692,8 +694,9 @@
 
     function send(text) {
       if (!text.trim() || disabled) return;
-      onSend(text.trim());
+      onSend(text.trim(), via);
       typed = false;
+      via = "typed";
       field.value = "";
       clearSuggestions();
       refresh();
@@ -701,6 +704,7 @@
 
     field.addEventListener("input", () => {
       typed = true;
+      if (via === "picked" || !trimmed()) via = "typed"; // a spoken question stays one when a word is corrected
       refresh();
       lookUp();
     });
@@ -738,7 +742,8 @@
     refresh();
     setupVoice();
 
-    /** Ask by voice: the browser turns speech into text in the box (English or Tamil, as the chat's language). */
+    /** Ask by voice: a pop-up says that Arivazhai understands English and Tamil, and the language picked there
+     *  is the one listened for (and the chat's from then on). The browser turns the speech into text in the box. */
     function setupVoice() {
       const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!mic || !Recognition) return; // Firefox and some browsers: no voice, the button stays hidden
@@ -767,11 +772,30 @@
           status.setAttribute("data-state", "voice");
         }
       };
+      const guide = document.querySelector(".voice-guide");
+      const speakButtons = guide ? guide.querySelectorAll("[data-speak]") : [];
+      speakButtons.forEach((button) => button.addEventListener("click", () => {
+        guide.close();
+        if (button.dataset.speak !== A.i18n.lang) A.i18n.set(button.dataset.speak);
+        listen(); // straight from the click: browsers open the microphone only then
+      }));
+      if (guide) guide.querySelector(".voice-guide__close").addEventListener("click", () => guide.close());
+
       mic.addEventListener("click", () => {
         if (recognition) {
           recognition.stop();
           return;
         }
+        if (!guide || typeof guide.showModal !== "function") {
+          listen();
+          return;
+        }
+        speakButtons.forEach((button) => button.setAttribute("aria-current", String(button.dataset.speak === A.i18n.lang)));
+        guide.showModal();
+        guide.querySelector('[aria-current="true"]').focus(); // Enter goes on in the same language
+      });
+
+      function listen() {
         recognition = new Recognition();
         recognition.lang = A.i18n.speech;
         recognition.interimResults = true;
@@ -806,6 +830,7 @@
           const heard = Array.from(event.results).map((r) => r[0].transcript).join(" ").trim();
           field.value = (before ? before + " " : "") + heard;
           typed = false; // no type-ahead list over spoken words
+          via = "voice";
           refresh();
         };
         recognition.onerror = (event) => {
@@ -829,7 +854,7 @@
           say("micFailed");
           stop();
         }
-      });
+      }
     }
 
     return {
@@ -868,11 +893,21 @@
     const log = section.querySelector(".chat__log");
     const newChat = section.querySelector(".chat__new");
     const welcome = section.querySelector("#welcome-suggestions");
-    const input = setupInput(section.querySelector(".chat-input"), (q) => ask(q), opts.suggest || api.fetchSuggestions);
+    const input = setupInput(section.querySelector(".chat-input"), (q, via) => ask(q, via), opts.suggest || api.fetchSuggestions);
     const sendChat = opts.sendChat || api.sendChat;
     const onEvent = opts.onEvent || showMoment;
 
     const state = { messages: [], loading: false, controller: null };
+    // the chat's language was changed since the last answer: that answer's language no longer counts
+    let languageChanged = false;
+    A.i18n.onChange(() => (languageChanged = true));
+
+    /** What the server needs to answer in the right language (backend/rag/llm/language.py). */
+    function languageHints(via) {
+      const latest = [...state.messages].reverse().find((m) => m.role === "assistant" && m.result);
+      const before = (!languageChanged && latest && latest.result) || {};
+      return { setting: A.i18n.lang, via: via || "typed", earlier: before.language || "", requested: !!before.language_requested };
+    }
     const nodes = new Map(); // message id -> its element
     let loadingNode = null;
     let followUps = null;
@@ -966,15 +1001,16 @@
       newChat.disabled = true;
     }
 
-    async function request(question, history) {
+    async function request(question, history, via) {
       if (state.controller) state.controller.abort();
       const controller = new AbortController();
       state.controller = controller;
       setLoading(true);
       onEvent({ type: "retrieving" });
       try {
-        const result = await sendChat(question, history, controller.signal);
+        const result = await sendChat(question, history, controller.signal, languageHints(via));
         if (controller.signal.aborted) return;
+        languageChanged = false;
         add({ id: nextId(), role: "assistant", content: result.answer, result: result, question: question });
         onEvent({ type: "answered", result: result });
       } catch (err) {
@@ -984,7 +1020,7 @@
           return;
         }
         const error = err instanceof api.ApiError ? { message: err.message, kind: err.kind } : { message: "Something went wrong. Please try again.", kind: "server" };
-        add({ id: nextId(), role: "assistant", content: "", error: error, question: question });
+        add({ id: nextId(), role: "assistant", content: "", error: error, question: question, via: via });
         onEvent({ type: "failed", kind: error.kind });
       } finally {
         if (state.controller === controller) {
@@ -994,12 +1030,12 @@
       }
     }
 
-    function ask(text) {
+    function ask(text, via) {
       const question = String(text || "").trim();
       if (!question || state.controller) return;
       const history = historyFrom(state.messages);
       add({ id: nextId(), role: "user", content: question });
-      request(question, history);
+      request(question, history, via);
       input.field.focus();
     }
 
@@ -1010,7 +1046,7 @@
       nodes.get(errorId).remove();
       nodes.delete(errorId);
       // the history leaves out the question itself, the last user turn
-      request(failed.question, historyFrom(state.messages).slice(0, -1));
+      request(failed.question, historyFrom(state.messages).slice(0, -1), failed.via);
     }
 
     /** New chat: the conversation is deleted from the screen and from this device. */

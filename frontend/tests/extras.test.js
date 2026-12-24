@@ -98,6 +98,61 @@ describe("asking by voice", () => {
     expect(made[0].lang).toBe("ta-IN");
   });
 
+  it("first says that it understands English and Tamil, and listens in the language picked there", async () => {
+    const made = [];
+    window.SpeechRecognition = class {
+      constructor() {
+        made.push(this);
+      }
+      start() {}
+      stop() {
+        this.onend();
+      }
+    };
+    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse({ ...answerResult, language: "tamil", language_requested: false })));
+    loadPage(fetchMock);
+    const asked = () => fetchMock.mock.calls.filter(([url]) => String(url).includes("/api/chat")).map(([, init]) => JSON.parse(init.body));
+    const guide = $(".voice-guide");
+    guide.showModal = () => guide.setAttribute("open", ""); // jsdom has no <dialog>
+    guide.close = () => guide.removeAttribute("open");
+    $(".chat-input__mic").click();
+    expect(guide.hasAttribute("open")).toBe(true);
+    expect(made).toHaveLength(0); // not listening yet
+    expect(guide.textContent).toContain("I understand English. Change to Tamil if you prefer to speak in Tamil.");
+    expect(guide.textContent).toContain("எனக்கு தமிழ் புரியும். தமிழில் பேச விரும்பினால் தமிழுக்கு மாற்றிக்கொள்ளலாம்.");
+    expect(document.activeElement.textContent).toBe("Speak in English"); // the chat's language
+    $(".voice-guide__close").click();
+    expect(guide.hasAttribute("open")).toBe(false);
+    expect(made).toHaveLength(0);
+
+    $(".chat-input__mic").click();
+    guide.querySelector('[data-speak="ta"]').click();
+    expect(guide.hasAttribute("open")).toBe(false);
+    expect(made[0].lang).toBe("ta-IN");
+    expect($(".chat__lang").getAttribute("aria-label")).toBe("Show the chat in English"); // the chat is in Tamil too
+    made[0].onresult({ results: [[{ transcript: "hostel fees" }]] });
+    made[0].onend();
+    $(".chat-input__send").click();
+    await flush();
+    await flush();
+    expect(asked()[0].language).toEqual({ setting: "ta", via: "voice", earlier: "", requested: false });
+
+    // a suggestion that was only picked keeps the conversation's language; one that was changed is the visitor's own
+    $(".message--assistant > .suggestions .chip").click();
+    $(".chat-input__send").click();
+    await flush();
+    await flush();
+    expect(asked()[1].language).toEqual({ setting: "ta", via: "picked", earlier: "tamil", requested: false });
+    $$(".message--assistant > .suggestions .chip").pop().click();
+    field().value += " please";
+    field().dispatchEvent(new Event("input", { bubbles: true }));
+    $(".chat__lang").click(); // English: the last answer's language no longer counts
+    $(".chat-input__send").click();
+    await flush();
+    await flush();
+    expect(asked()[2].language).toEqual({ setting: "en", via: "typed", earlier: "", requested: false });
+  });
+
   it("says when the microphone is blocked", () => {
     window.webkitSpeechRecognition = class {
       start() {

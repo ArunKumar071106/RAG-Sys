@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from rag.index.bm25 import tokenize
 from rag.llm.client import AnthropicLLM, ExtractiveAnswerer, LLMUnavailable
-from rag.llm.language import is_english
+from rag.llm.language import Language, LanguageHints, is_english, language_request, reply_language, sentence
 from rag.llm.prompts import (ANSWER_TRANSLATE_PROMPT, CONTEXT_PROMPT, NO_ANSWER_MARKER, SYSTEM_PROMPT, TRANSLATE_PROMPT,
                              build_context, build_user_message)
 from rag.models import RetrievedChunk, RetrievedImage
@@ -29,10 +29,7 @@ from rag.retrieval.tanglish import is_tamil
 
 log = logging.getLogger(__name__)
 
-NO_ANSWER_TEXT = (
-    "I couldn't find this in the official AAACET website content I have access to. "
-    "Please check the official website or contact the college office directly."
-)
+NO_ANSWER_TEXT = sentence("no_answer", "english")
 _CITATION_RE = re.compile(r"\[(S|I)(\d+)\]")
 _MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 _BARE_URL_RE = re.compile(r"(?<![(\[])https?://[^\s)\]]+")
@@ -104,6 +101,9 @@ class ChatResult(BaseModel):
     timings_ms: dict[str, int] = Field(default_factory=dict)
     # Not in English and an AI service is set up, so POST /api/translate can give an English version.
     translatable: bool = False
+    # The language of the answer, and whether the visitor asked for it: the page sends both with the next question.
+    language: Language = ""
+    language_requested: bool = False
     # Full questions to offer next, about the same department or related topics.
     follow_ups: list[str] = Field(default_factory=list)
 
@@ -253,7 +253,7 @@ class AnswerService:
         """Asked in Tamil, on a Tamil or an English keypad ("fees evlo")."""
         return is_tamil(question, self.retriever.unknown_words(question))
 
-    def _messages(self, question: str, context: str, history: list[ChatTurn], query: str = "") -> list[dict]:
+    def _messages(self, question: str, context: str, history: list[ChatTurn], query: str = "", language: str = "") -> list[dict]:
         turns = [t for t in history if t.content.strip()][-self.history_turns * 2:]
         while turns and turns[0].role != "user":
             turns = turns[1:]
@@ -266,7 +266,7 @@ class AnswerService:
         if messages and messages[-1]["role"] == "user":
             messages.append({"role": "assistant", "content": "(previous question noted)"})
         messages.append({"role": "user", "content": build_user_message(
-            question, context, query if query != question else "", self._in_tamil(question))})
+            question, context, query if query != question and self._in_tamil(question) else "", language)})
         return messages
 
     async def search_query(self, question: str, history: list[ChatTurn]) -> str:
@@ -311,14 +311,36 @@ class AnswerService:
         allowed = set(re.findall(r"https?://[^\s)\]>]+", text))
         return sanitize_links(result.text.strip(), allowed)
 
-    async def answer(self, question: str, history: list[ChatTurn] | None = None) -> ChatResult:
+    @staticmethod
+    def asked(message: str, history: list[ChatTurn]) -> tuple[str, list[ChatTurn]]:
+        """The question to answer, and what came before it. "Bus fees? Reply in Tamil" asks "Bus fees?";
+        only "tamil la sollunga" asks the question before once more. "" when there is none."""
+        question = language_request(message)[1]
+        while not question:
+            last = next((i for i in range(len(history) - 1, -1, -1) if history[i].role == "user"), None)
+            if last is None:
+                return "", []
+            question, history = language_request(history[last].content)[1], history[:last]
+        return question, history
+
+    async def answer(self, message: str, history: list[ChatTurn] | None = None, hints: LanguageHints | None = None) -> ChatResult:
         started = time.perf_counter()
-        result = await self._answer(question, history or [])
+        hints = hints or LanguageHints()
+        requested = language_request(message)[0]
+        question, history = self.asked(message, history or [])
+        language = requested or reply_language(question, hints, [t.content for t in history if t.role == "user"],
+                                               self.retriever.unknown_words)
+        if question:
+            result = await self._answer(question, history, language)
+        else:
+            result = ChatResult(answer=sentence("language_set", language), mode="llm", insufficient_evidence=False)
+        result.language, result.language_requested = language, bool(requested or hints.requested and hints.earlier)
         timings = result.timings_ms or {}
         log.info("Answered in %.1f s (search %.1f s, %s %.1f s)", time.perf_counter() - started,
                  timings.get("retrieval", 0) / 1000, result.mode, timings.get("generation", 0) / 1000)
-        # an AI answer in the question's language can be shown in English on request
-        result.translatable = self.llm is not None and result.mode != "extractive" and not is_english(result.answer)
+        # an AI answer in another language can be shown in English on request
+        result.translatable = (self.llm is not None and result.mode != "extractive"
+                               and (language in ("tamil", "thanglish") or not is_english(result.answer)))
         return result
 
     @staticmethod
@@ -326,7 +348,7 @@ class AnswerService:
         return not raw.strip() or raw.lstrip().startswith(NO_ANSWER_MARKER)
 
     async def _second_look(self, question: str, query: str, history: list[ChatTurn], seen: list, images: list,
-                           left: float) -> tuple[list, str] | None:
+                           left: float, language: str) -> tuple[list, str] | None:
         """The model found no answer in the best chunks: ask once more with a wider search, so a page ranked
         25th still answers. None when there is nothing more to read, no time, or still no answer."""
         top_k = self.retriever.settings.retry_top_k
@@ -337,7 +359,7 @@ class AnswerService:
             chunks = self.retriever.complete(wide.chunks)
             if {c.chunk_id for c in chunks} <= {c.chunk_id for c in seen}:
                 return None
-            result = await self._generate(SYSTEM_PROMPT, self._messages(question, build_context(chunks, images), history, query),
+            result = await self._generate(SYSTEM_PROMPT, self._messages(question, build_context(chunks, images), history, query, language),
                                           limit=left - 2)
         except LLMUnavailable as exc:
             log.warning("No second look for an answer: %s", exc)
@@ -346,7 +368,7 @@ class AnswerService:
         log.info("Second look with %d chunks: %s", len(chunks), "answered" if found else "still no answer")
         return (chunks, result.text) if found else None
 
-    async def _answer(self, question: str, history: list[ChatTurn]) -> ChatResult:
+    async def _answer(self, question: str, history: list[ChatTurn], language: str) -> ChatResult:
         timings: dict[str, int] = {}
         t0 = time.perf_counter()
         query = await self.search_query(question, history)
@@ -359,7 +381,7 @@ class AnswerService:
             "Questions in other languages are answered in English quotes; set up the AI answer service"
             " (GEMINI_API_KEY) to ask and get answers in any language.")
         if not text.chunks:
-            return ChatResult(answer=NO_ANSWER_TEXT, mode="no_answer", insufficient_evidence=True, notice=language_notice,
+            return ChatResult(answer=sentence("no_answer", language), mode="no_answer", insufficient_evidence=True, notice=language_notice,
                               timings_ms=timings)
         text.chunks = self.retriever.complete(text.chunks)
 
@@ -372,18 +394,17 @@ class AnswerService:
             try:
                 # what is left of the question's budget, so the answer arrives before the browser gives up
                 left = ANSWER_BUDGET_SECONDS - (time.perf_counter() - t0)
-                result = await self._generate(SYSTEM_PROMPT, self._messages(question, build_context(text.chunks, images), history, query),
+                result = await self._generate(SYSTEM_PROMPT, self._messages(question, build_context(text.chunks, images), history, query, language),
                                               limit=left)
                 log.info("%s answered in %.1f s", getattr(self.llm, "name", "LLM"), time.perf_counter() - t1)
                 model = result.model
                 if result.refused:
-                    return ChatResult(answer="I can't help with that request. Please ask about AAACET's admissions, courses, "
-                                      "facilities or other college information.", mode="no_answer", insufficient_evidence=True,
+                    return ChatResult(answer=sentence("refused", language), mode="no_answer", insufficient_evidence=True,
                                       model=model, timings_ms=timings)
                 raw = result.text
                 if self._no_answer(raw):
                     wider = await self._second_look(question, query, history, text.chunks, images,
-                                                    ANSWER_BUDGET_SECONDS - (time.perf_counter() - t0))
+                                                    ANSWER_BUDGET_SECONDS - (time.perf_counter() - t0), language)
                     if wider:
                         text.chunks, raw = wider
             except LLMUnavailable as exc:
@@ -407,9 +428,9 @@ class AnswerService:
                         | {m.group(2) for c in text.chunks for m in MD_LINK_RE.finditer(c.text)})
 
         if self._no_answer(raw):
-            # the model's own "not covered" sentence is in the question's language
-            said = raw.replace(NO_ANSWER_MARKER, "").strip() if mode == "llm" and (not is_english(question) or self._in_tamil(question)) else ""
-            return ChatResult(answer=said or NO_ANSWER_TEXT, mode="no_answer", insufficient_evidence=True,
+            # the model's own "not covered" sentence is in the answer's language
+            said = raw.replace(NO_ANSWER_MARKER, "").strip() if mode == "llm" and language != "english" else ""
+            return ChatResult(answer=said or sentence("no_answer", language), mode="no_answer", insufficient_evidence=True,
                               related_sources=[r.model_copy(update={"id": f"R{n}"}) for n, r in enumerate(sources_all[:3], start=1)],
                               model=model, notice=notice, timings_ms=timings)
 

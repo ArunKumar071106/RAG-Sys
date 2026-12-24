@@ -98,10 +98,8 @@
     };
     A.i18n.apply();
     mark();
-    if (button) button.addEventListener("click", () => {
-      A.i18n.toggle();
-      mark();
-    });
+    A.i18n.onChange(mark); // also changed by the microphone's pop-up
+    if (button) button.addEventListener("click", A.i18n.toggle);
   }
 
   function boot() {

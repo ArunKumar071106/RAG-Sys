@@ -1,4 +1,4 @@
-"""Tamil typed on an English keypad: recognised, searched in English, answered in Tamil."""
+"""Thanglish (Tamil typed on an English keypad): recognised, searched in English, answered in Thanglish."""
 
 import pytest
 
@@ -35,24 +35,24 @@ def test_both_keypads_in_one_question_and_tamil_endings():
     assert is_tamil("collegeukku", unknown=["collegeukku"])
 
 
-async def test_a_tamil_sentence_in_english_letters_is_translated_and_answered_in_tamil(services):
-    llm = ScriptedLLM("What are the library timings?", "நூலகம் காலை 8 முதல் இரவு 8 வரை [S1].")
+async def test_a_thanglish_sentence_is_translated_and_answered_in_thanglish(services):
+    llm = ScriptedLLM("What are the library timings?", "Library kaalai 8 mani mudhal iravu 8 mani varai open ah irukkum [S1].")
     result = await service(services, llm).answer("library eppo open aagum nu sollunga")
     assert [system for system, _ in llm.calls] == [TRANSLATE_PROMPT, SYSTEM_PROMPT]
     asked = llm.calls[1][1][-1]["content"]
     assert "library eppo open aagum nu sollunga" in asked and "What are the library timings?" in asked
-    assert "Reply in Tamil, written in Tamil script" in asked
-    assert result.mode == "llm" and result.translatable
+    assert "Reply in Thanglish" in asked and "Reply in Tamil," not in asked
+    assert result.mode == "llm" and result.translatable and result.language == "thanglish"
 
 
 async def test_a_short_one_needs_no_translation_and_english_gets_no_tamil_note(services):
-    llm = ScriptedLLM("கட்டணம் ரூ. 60,000 [S1].")
+    llm = ScriptedLLM("Tuition fee Rs. 60,000 [S1].")
     await service(services, llm).answer("tuition fee evlo")
     assert [system for system, _ in llm.calls] == [SYSTEM_PROMPT]
-    assert "Reply in Tamil" in llm.calls[0][1][-1]["content"]
+    assert "Reply in Thanglish" in llm.calls[0][1][-1]["content"]
     llm = ScriptedLLM("The fee is Rs. 60,000 per year [S1].")
     await service(services, llm).answer("What is the fee for B.Tech Data Science?")
-    assert "Tamil" not in llm.calls[0][1][-1]["content"]
+    assert llm.calls[0][1][-1]["content"].endswith("Reply in English.")
 
 
 def test_suggestions_for_tamil_in_english_letters(services):

@@ -1,7 +1,7 @@
 /*
  * The chat's words in English and Tamil. The "தமிழ் / English" button in the chat header switches
- * them (remembered in this browser). Answers follow the language of the question: with the AI
- * model, a question in Tamil is answered in Tamil. The college's header, menu and footer stay as
+ * them (remembered in this browser). Answers follow the language of the question: English, Tamil or
+ * Thanglish (backend/rag/llm/language.py). The college's header, menu and footer stay as
  * the official website writes them.
  *
  * In index.html, data-i18n="key" sets an element's text and data-i18n-attr="placeholder:key" an
@@ -37,6 +37,7 @@
       sendLabel: "Send message",
       mic: "Ask by voice",
       micStop: "Stop listening",
+      notNow: "Not now",
       listening: "Listening… speak now",
       micDenied: "Microphone access was blocked. Allow it in the browser's address bar to ask by voice.",
       micFailed: "Could not hear that. Please try again or type your question.",
@@ -170,6 +171,7 @@
       sendLabel: "செய்தியை அனுப்பு",
       mic: "குரலில் கேளுங்கள்",
       micStop: "கேட்பதை நிறுத்து",
+      notNow: "இப்போது வேண்டாம்",
       listening: "கேட்கிறது… இப்போது பேசுங்கள்",
       micDenied: "மைக்ரோஃபோன் அனுமதி தடுக்கப்பட்டுள்ளது. குரலில் கேட்க, உலாவியின் முகவரிப் பட்டியில் அனுமதியுங்கள்.",
       micFailed: "சரியாகக் கேட்கவில்லை. மீண்டும் முயற்சிக்கவும் அல்லது கேள்வியைத் தட்டச்சு செய்யவும்.",

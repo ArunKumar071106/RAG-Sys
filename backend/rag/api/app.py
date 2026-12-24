@@ -55,6 +55,7 @@ from rag.images.stage import image_file_path
 from rag.index.indexer import manifest_path
 from rag.llm.answer import ChatResult, ChatTurn
 from rag.llm.client import LLMUnavailable
+from rag.llm.language import LanguageHints
 from rag.models import RetrievedChunk, RetrievedImage
 from rag.utils import read_json
 
@@ -73,6 +74,7 @@ class TranslateResponse(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
     history: list[ChatTurn] = Field(default_factory=list, max_length=40)
+    language: LanguageHints = Field(default_factory=LanguageHints)  # typed or spoken, and the language so far
 
     @field_validator("message")
     @classmethod
@@ -190,18 +192,19 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         if not services.corpus.chunks:
             raise HTTPException(status_code=503, detail="The knowledge base is empty. Run the crawl/index pipeline first.")
         started = time.monotonic()
-        result = await services.answers.answer(body.message, body.history)
+        result = await services.answers.answer(body.message, body.history, body.language)
+        question, before = services.answers.asked(body.message, body.history)  # without "reply in Tamil"
         if feedback:
-            feedback.asked(body.message, result.mode, time.monotonic() - started)
+            feedback.asked(question or body.message, result.mode, time.monotonic() - started)
         if user_id:
             await asyncio.to_thread(users.asked, user_id)
         if feedback and result.mode == "no_answer":
             # what people ask that the website does not answer: for the admission office's daily report
-            feedback.unanswered(body.message, services.answers.retrieval_query(body.message, body.history))
+            feedback.unanswered(question or body.message, services.answers.retrieval_query(question, before))
         if services.suggester is not None:
             asked = [t.content for t in body.history if t.role == "user"]
             # "what about its labs?" after a CSE question is a CSE question: offer CSE follow-ups
-            topic = services.answers.retrieval_query(body.message, body.history)
+            topic = services.answers.retrieval_query(question, before)
             result.follow_ups = services.suggester.follow_ups(topic, [*asked, body.message])
         return result
 

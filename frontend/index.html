@@ -172,6 +172,19 @@
             <span class="chat-input__disclaimer block" data-i18n="disclaimer">Arivazhai can make mistakes. Please confirm important details with the admission office.</span></p>
         </form>
       </div>
+      <!-- the microphone: what Arivazhai understands, in both languages, and which one will be spoken -->
+      <dialog class="voice-guide m-auto w-[min(440px,calc(100%-32px))] rounded-2xl border-0 p-0 shadow-[0_20px_50px_rgba(13,27,61,0.35)] backdrop:bg-navy-dark/55" aria-labelledby="voice-guide-title" aria-describedby="voice-guide-en voice-guide-ta">
+        <div class="flex flex-col gap-3 p-6">
+          <h3 id="voice-guide-title" class="m-0 text-[1.2rem] text-navy">I Understand <span lang="ta">/ எனக்குப் புரியும்</span></h3>
+          <p id="voice-guide-en" class="m-0" lang="en">I understand English. Change to Tamil if you prefer to speak in Tamil.</p>
+          <p id="voice-guide-ta" class="m-0" lang="ta">எனக்கு தமிழ் புரியும். தமிழில் பேச விரும்பினால் தமிழுக்கு மாற்றிக்கொள்ளலாம்.</p>
+          <div class="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" data-speak="en" lang="en" class="min-h-12 cursor-pointer rounded-xl border border-field bg-white px-1 text-[0.9375rem] font-semibold whitespace-nowrap text-navy hover:border-navy aria-[current=true]:border-navy aria-[current=true]:bg-navy aria-[current=true]:text-white">Speak in English</button>
+            <button type="button" data-speak="ta" lang="ta" class="min-h-12 cursor-pointer rounded-xl border border-field bg-white px-1 text-[0.9375rem] font-semibold whitespace-nowrap text-navy hover:border-navy aria-[current=true]:border-navy aria-[current=true]:bg-navy aria-[current=true]:text-white">தமிழில் பேசுங்கள்</button>
+          </div>
+          <button type="button" class="voice-guide__close min-h-11 cursor-pointer border-0 bg-transparent font-medium text-muted hover:text-navy hover:underline" data-i18n="notNow">Not now</button>
+        </div>
+      </dialog>
       <dialog class="confirm-new m-auto w-[min(440px,calc(100%-32px))] rounded-2xl border-0 p-0 shadow-[0_20px_50px_rgba(13,27,61,0.35)] backdrop:bg-navy-dark/55" aria-labelledby="new-chat-title" aria-describedby="new-chat-text">
         <form method="dialog" class="flex flex-col gap-3 p-6">
           <h3 id="new-chat-title" class="m-0 text-[1.2rem] text-navy" data-i18n="newChatTitle">Start a new chat?</h3>

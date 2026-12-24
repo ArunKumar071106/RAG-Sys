@@ -297,17 +297,22 @@ scripts\build_css.cmd               # Windows
   office's WhatsApp number is set in `frontend/js/site-data.js` (`whatsapp`). A question the website does not answer
   shows the full contact card with the admission staff instead.
 * **Ask by voice:** a microphone button next to Send (Chrome, Edge, Safari; hidden where the browser cannot listen).
-  It writes the spoken question into the box, in English or Tamil, as the chat's language is set.
+  An "I Understand" pop-up, in English and Tamil, asks which one will be spoken (the chat's language is preselected;
+  picking the other one changes the chat to it). The spoken question is written into the box.
 * **தமிழ் / English** in the chat header switches the chat's words (welcome, suggested questions, buttons, messages,
-  the robot's moments) to Tamil, remembered in the browser (`frontend/js/i18n.js`). With the AI model, a question
-  in Tamil is answered in Tamil.
+  the robot's moments) to Tamil, remembered in the browser (`frontend/js/i18n.js`).
 * **Search model for Tamil questions** (optional): with Gemini, Tamil questions are translated before searching, so
   the default English search model works. To search Tamil directly, set `FASTEMBED_MODEL=intfloat/multilingual-e5-large`
   (2.2 GB) or `EMBEDDING_PROVIDER=bge-m3` (needs `requirements-ml.txt`). Either rebuilds all vectors on the next
   start, which takes hours on a laptop CPU.
 
+* **The language of the answers** (`backend/rag/llm/language.py`, needs the AI model): English is answered in English,
+  Tamil in Tamil, Thanglish in Thanglish. Words used in every language ("hostel fees?") and suggested questions keep the
+  conversation's language, so it never switches by itself. "Reply in Tamil", "english la sollunga" or "தமிழில்
+  சொல்லுங்கள்" change it until the next such request, a new chat or the language button; on their own, they give the
+  answer before once more in that language. A question spoken in Tamil is answered in Tamil.
 * **Tamil on an English keypad** ("hostel fees evlo", "enaku 150 cutoff iruku seat kidaikuma") is understood like Tamil on
-  a Tamil keypad and answered in Tamil script ("Show in English" is under the answer). `backend/rag/retrieval/tanglish.py`
+  a Tamil keypad and answered in Thanglish ("Show in English" is under the answer). `backend/rag/retrieval/tanglish.py`
   knows the common words by sound, so evlo, evalo and evvalavu are one word; the AI model understands the rest.
 
 ### Suggestions while typing (`backend/rag/retrieval/suggest.py`, `GET /api/suggest?q=`)

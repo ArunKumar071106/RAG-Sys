@@ -1,8 +1,7 @@
 """Tamil typed on an English keypad ("hostel la food epdi irukum", "fees evlo").
 
 The website is in English, so the Tamil words of such a question are turned into the English words the
-search can find, and the question is recognised as Tamil so it is answered in Tamil, the same as one typed
-on a Tamil keypad. Everyone spells differently (evlo, evalo, evvalavu; irukka, iruka, irukkaa), so words
+search can find, and the question is recognised as Thanglish, so it is answered in Thanglish (rag/llm/language.py). Everyone spells differently (evlo, evalo, evvalavu; irukka, iruka, irukkaa), so words
 are compared by how they sound: doubled letters count once, "th" and "dh" are the same letter.
 """
 
@@ -93,6 +92,10 @@ def tamil_words(text: str) -> list[str]:
     found = [w for w in _LATIN_WORD_RE.findall(text) if _sound(w) in _MEANING]
     strong = [w for w in found if _sound(w) not in _WEAK_SOUNDS]
     return found if strong or len(found) >= 2 else []
+
+
+def has_tamil_letters(text: str) -> bool:
+    return bool(_TAMIL_LETTER_RE.search(text))
 
 
 def is_tamil(text: str, unknown: list[str] | tuple[str, ...] = ()) -> bool:

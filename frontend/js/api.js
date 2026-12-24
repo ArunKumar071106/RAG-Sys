@@ -60,7 +60,7 @@
   }
 
   /** Ask a question. history: the earlier turns, [{role, content}], most recent last. */
-  async function sendChat(message, history, signal) {
+  async function sendChat(message, history, signal, language) {
     const t = timed(TIMEOUT_MS, signal);
     let response;
     try {
@@ -68,7 +68,7 @@
         method: "POST",
         // the signed-in visitor (name + mobile number given before chatting)
         headers: { "Content-Type": "application/json", "X-Arivazhai-User": A.user ? A.user.token() : "" },
-        body: JSON.stringify({ message: message, history: history }),
+        body: JSON.stringify({ message: message, history: history, language: language }),
         signal: t.signal,
       });
     } catch (err) {
