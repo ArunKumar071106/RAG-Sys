@@ -22,6 +22,7 @@ from rag.llm.language import Language, LanguageHints, is_english, language_reque
 from rag.llm.prompts import (ANSWER_TRANSLATE_PROMPT, CONTEXT_PROMPT, NO_ANSWER_MARKER, SYSTEM_PROMPT, TRANSLATE_PROMPT,
                              build_context, build_user_message)
 from rag.models import RetrievedChunk, RetrievedImage
+from rag.retrieval.counts import ID_PREFIX as COUNTS_PREFIX
 from rag.retrieval.hybrid import HybridRetriever, expand_query
 from rag.utils import MD_LINK_RE, short_id, strip_md_links
 from rag.retrieval.suggest import department_in
@@ -348,7 +349,7 @@ class AnswerService:
         return not raw.strip() or raw.lstrip().startswith(NO_ANSWER_MARKER)
 
     async def _second_look(self, question: str, query: str, history: list[ChatTurn], seen: list, images: list,
-                           left: float, language: str) -> tuple[list, str] | None:
+                           left: float, language: str, counts: list[RetrievedChunk]) -> tuple[list, str] | None:
         """The model found no answer in the best chunks: ask once more with a wider search, so a page ranked
         25th still answers. None when there is nothing more to read, no time, or still no answer."""
         top_k = self.retriever.settings.retry_top_k
@@ -356,7 +357,7 @@ class AnswerService:
             return None
         try:
             wide = await asyncio.to_thread(self.retriever.search_text, query, top_k)
-            chunks = self.retriever.complete(wide.chunks)
+            chunks = counts + self.retriever.complete(wide.chunks)
             if {c.chunk_id for c in chunks} <= {c.chunk_id for c in seen}:
                 return None
             result = await self._generate(SYSTEM_PROMPT, self._messages(question, build_context(chunks, images), history, query, language),
@@ -380,10 +381,13 @@ class AnswerService:
         language_notice = "" if self.llm is not None or is_english(question) else (
             "Questions in other languages are answered in English quotes; set up the AI answer service"
             " (GEMINI_API_KEY) to ask and get answers in any language.")
-        if not text.chunks:
+        # "how many faculty have a doctorate?": numbers counted from the tables (only the AI model can use them)
+        counts = await asyncio.to_thread(self.retriever.counts_for, question, query, text.chunks) if self.llm is not None else []
+        if not text.chunks and not counts:
             return ChatResult(answer=sentence("no_answer", language), mode="no_answer", insufficient_evidence=True, notice=language_notice,
                               timings_ms=timings)
-        text.chunks = self.retriever.complete(text.chunks)
+        quotable = self.retriever.complete(text.chunks)
+        text.chunks = counts + quotable
 
         notice = ""
         model = ""
@@ -404,13 +408,14 @@ class AnswerService:
                 raw = result.text
                 if self._no_answer(raw):
                     wider = await self._second_look(question, query, history, text.chunks, images,
-                                                    ANSWER_BUDGET_SECONDS - (time.perf_counter() - t0), language)
+                                                    ANSWER_BUDGET_SECONDS - (time.perf_counter() - t0), language, counts)
                     if wider:
                         text.chunks, raw = wider
             except LLMUnavailable as exc:
                 log.warning("LLM unavailable, falling back to extractive answer: %s", exc)
                 notice = "The AI answer service is temporarily unavailable, so this answer quotes the official website directly."
                 mode = "extractive"
+                text.chunks = quotable
         else:
             mode = "extractive"
             notice = " ".join(filter(None, ["Answers quote the official website directly (AI answer generation is not configured).",
@@ -422,6 +427,7 @@ class AnswerService:
         timings["generation"] = int((time.perf_counter() - t1) * 1000)
 
         sources_all = [source_out(i, c) for i, c in enumerate(text.chunks, start=1)]
+        pages = [s for s in sources_all if not s.chunk_id.startswith(COUNTS_PREFIX)]  # "related" are pages to read
         images_all = [image_out(i, im) for i, im in enumerate(images, start=1)]
         allowed_urls = ({c.url for c in text.chunks} | {im.url for im in images} | {im.source_page for im in images}
                         # links the website gives in the text: the online application form, a brochure, a photo
@@ -431,7 +437,7 @@ class AnswerService:
             # the model's own "not covered" sentence is in the answer's language
             said = raw.replace(NO_ANSWER_MARKER, "").strip() if mode == "llm" and language != "english" else ""
             return ChatResult(answer=said or sentence("no_answer", language), mode="no_answer", insufficient_evidence=True,
-                              related_sources=[r.model_copy(update={"id": f"R{n}"}) for n, r in enumerate(sources_all[:3], start=1)],
+                              related_sources=[r.model_copy(update={"id": f"R{n}"}) for n, r in enumerate(pages[:3], start=1)],
                               model=model, notice=notice, timings_ms=timings)
 
         answer = sanitize_links(raw.replace(NO_ANSWER_MARKER, "").strip(), allowed_urls)
@@ -464,5 +470,5 @@ class AnswerService:
 
         return ChatResult(answer=answer, mode=mode, insufficient_evidence=False, sources=sources, images=chosen_images,
                           related_sources=[r.model_copy(update={"id": f"R{n}"}) for n, r in enumerate(
-                              [s for s in sources_all if s.chunk_id not in {x.chunk_id for x in sources}][:3], start=1)],
+                              [s for s in pages if s.chunk_id not in {x.chunk_id for x in sources}][:3], start=1)],
                           notice=notice, model=model, timings_ms=timings)

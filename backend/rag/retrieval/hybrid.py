@@ -32,6 +32,7 @@ from rag.index.bm25 import BM25Index, tokenize
 from rag.index.qdrant_store import QdrantStore
 from rag.models import RetrievedChunk, RetrievedImage
 from rag.retrieval.corpus import Corpus
+from rag.retrieval.counts import TableCounts, is_count_question
 from rag.retrieval.rrf import reciprocal_rank_fusion
 from rag.retrieval.spelling import Speller
 from rag.retrieval.tanglish import to_english
@@ -381,6 +382,18 @@ class HybridRetriever:
         overview = RetrievedChunk(chunk_id=part.chunk_id, doc_id=part.doc_id, url=part.url, page_title=part.page_title,
                                   heading_path=part.heading_path, text=part.text, score=top.score)
         return [overview, *chunks]
+
+    def counts_for(self, question: str, query: str, found: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        """For "how many", "in total", "the most": numbers counted from the website's tables, as extra sources."""
+        if not is_count_question(question, query, expand_query(question, self.settings.query_expansions)):
+            return []
+        try:
+            if not hasattr(self, "_counts"):
+                self._counts = TableCounts.build(list(self.corpus.chunks.values()))
+            return self._counts.search(self.speller.correct(expand_query(query, self.settings.query_expansions)), found)
+        except Exception:  # an extra: a table nobody expected must not stop the answer
+            log.exception("Could not count the website's tables")
+            return []
 
     def complete(self, chunks: list[RetrievedChunk]) -> list[RetrievedChunk]:
         """The search results with what an answer needs around them: the section's overview, the other

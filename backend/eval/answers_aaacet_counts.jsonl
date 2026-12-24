@@ -1,0 +1,18 @@
+// Operational questions: numbers the website does not state, counted from its tables (rag/retrieval/counts.py).
+//   python -m rag.cli eval-live --questions eval/answers_aaacet_counts.jsonl
+// The numbers change when the college updates its website: after a refresh, compare a failed one with the page.
+{"question": "how many dr./doctorate staff/faculty in the college?", "expect": ["57", "58", "59", "60", "61"]}
+{"question": "What is the total number of faculty in the college?", "expect": ["145", "146", "147", "148", "149"]}
+{"question": "How many doctorate faculty are there in the CSE department?", "expect": ["6", "six"]}
+{"question": "Which department has the most faculty?", "expect": ["Science and Humanities"]}
+{"question": "How many assistant professors are there in the college?", "expect": ["112", "113", "114", "115", "116"]}
+{"question": "What is the total number of B.E. and B.Tech seats?", "expect": ["780"]}
+{"question": "How many laboratories does the college have?", "expect": ["45", "46", "47", "48", "49"]}
+{"question": "How many students were placed in the 2018-2022 batch?", "expect": ["84"]}
+{"question": "Which batch had the most students placed?", "expect": ["2021-2025", "2020-2024", "2022-2026"]}
+{"question": "Which department has the most internships?", "expect": ["Mechanical"]}
+{"question": "How many patents are published by the college?", "expect": ["23"]}
+{"question": "How many MoUs does the college have?", "expect": ["23", "24", "25", "26", "27"]}
+{"question": "How many journals does the library have?", "expect": ["70", "76", "7000"]}
+{"question": "college la ethana doctorate staff irukanga", "expect": ["57", "58", "59", "60", "61"], "language": "thanglish"}
+{"question": "கல்லூரியில் எத்தனை பேருந்து வழித்தடங்கள் உள்ளன?", "expect": ["12", "19"], "language": "tamil"}

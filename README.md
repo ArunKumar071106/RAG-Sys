@@ -144,6 +144,12 @@ flowchart LR
   All are configurable in `.env`.
 * Answers are written to be easy to read: a direct answer first, plain words, only what answers the question, and a
   small table (3-5 columns) for lists.
+* **Operational questions** ("how many faculty have a doctorate?", "total B.E. and B.Tech seats", "which department has the most
+  internships?"): the website has the rows but not the numbers, and the AI model sees only a few passages, so it cannot count.
+  `backend/rag/retrieval/counts.py` counts every table of the website when the knowledge base is loaded (rows, totals of
+  number columns, by department, year...; all departments or batches together; people once in `backend/rag/faculty_counts.py`)
+  and adds the matching numbers as sources to questions that ask for a number. A table whose rows disagree with its own serial
+  numbers is left out, and the answer says when a list is incomplete. Needs the AI model. Checks: `eval/answers_aaacet_counts.jsonl`.
 * **Any language:** a question that is not in English (Tamil, Hindi, Arabic, French...) is translated by Claude into an English search query (the website is in English) and answered in the
   question's language, with names, numbers and citations unchanged (`backend/rag/llm/language.py`, `TRANSLATE_PROMPT`).
   This needs `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`); without it, answers stay English quotes and the UI says so. An answer in another
