@@ -55,9 +55,16 @@ def load_cases(path: Path) -> list[AnswerCase]:
     return cases
 
 
+def _plain(text: str) -> str:
+    """Without the differences that are only style: ‘A’ and "A", state-level and state level, 45,000 and 45000."""
+    text = re.sub(r"[‘’“”\"'`*]", "", text.lower())
+    text = re.sub(r"(?<=\d),(?=\d)", "", text)
+    return re.sub(r"[\s\u2010-\u2013-]+", " ", text)
+
+
 def passes(answer: str, expect: list[str]) -> bool:
-    text = answer.lower()
-    return any(e.lower() in text for e in expect)
+    text = _plain(answer)
+    return any(_plain(e) in text for e in expect)
 
 
 def answer_language(answer: str) -> str:

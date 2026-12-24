@@ -19,6 +19,8 @@ STOPWORDS = {
     "be", "been", "it", "its", "this", "that", "these", "those", "as", "what", "which", "who", "whom", "how", "when",
     "where", "why", "do", "does", "did", "can", "could", "will", "would", "should", "about", "me", "my", "i", "you",
     "your", "we", "our", "they", "their", "there", "any", "all", "tell", "please", "give", "show", "list", "us", "have", "has",
+    # "How many seats are there in each department?" is about seats and departments: the table that answers it says "INTAKE: 180"
+    "many", "much", "each",
 }
 _TOKEN_RE = re.compile(r"[a-z0-9]+(?:[.+#][a-z0-9]+)*")
 
@@ -37,7 +39,7 @@ def _stem(token: str) -> str:
 
 
 # Bump when tokenize() changes: stored BM25 indexes hold tokens and are rebuilt on mismatch.
-TOKENIZER_VERSION = 2
+TOKENIZER_VERSION = 3
 
 
 def _word(raw: str, tokens: list[str]) -> None:

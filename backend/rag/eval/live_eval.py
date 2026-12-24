@@ -58,12 +58,15 @@ class LiveReport:
             f" · not found: {modes['no_answer']}",
             f"Time per answer: median {seconds[len(seconds) // 2]:.1f} s, slowest {seconds[-1]:.1f} s",
             "",
-            "## Failed",
+            "## All questions", "", "| | Question | Made by | Time |", "|---|---|---|---|",
+            *[f"| {'PASS' if r['passed'] else 'FAIL'} | {r['question']} | {r['mode']} | {r['seconds']:.1f} s |" for r in self.results],
+            "",
+            "## Failed",  # last: easy to copy from the terminal
             "",
         ]
         failed = [r for r in self.results if not r["passed"]]
         for r in failed:
-            wrong = [] if r["fact"] else ["the expected fact is missing"]
+            wrong = [] if r["fact"] else ["no answer was found" if r["mode"] == "no_answer" else "the expected fact is missing"]
             if not r["language_ok"]:
                 wrong.append(f"answered in {r['answered_in'].capitalize()}, not {r['language'].capitalize()}")
             lines += [f"### {r['question']}", *([f"Asked after: {' / '.join(r['before'])}", ""] if r["before"] else []),
@@ -72,8 +75,6 @@ class LiveReport:
                       "", "> " + r["answer"][:700].replace("\n", "\n> "), ""]
         if not failed:
             lines += ["None.", ""]
-        lines += ["## All questions", "", "| | Question | Made by | Time |", "|---|---|---|---|"]
-        lines += [f"| {'PASS' if r['passed'] else 'FAIL'} | {r['question']} | {r['mode']} | {r['seconds']:.1f} s |" for r in self.results]
         return "\n".join(lines) + "\n"
 
 
@@ -91,7 +92,8 @@ async def run_live(answers, cases: list[AnswerCase], pause: float = 4.0, progres
         start = time.perf_counter()
         result = await answers.answer(case.question, history, hints)
         seconds = time.perf_counter() - start
-        fact, answered_in = passes(result.answer, case.expect), answer_language(result.answer)
+        # "I couldn't find the hostel fees" has the word hostel, but not the answer
+        fact, answered_in = result.mode != "no_answer" and passes(result.answer, case.expect), answer_language(result.answer)
         language_ok = not case.language or answered_in == case.language
         ok = fact and language_ok
         report.results.append({"question": case.question, "before": case.before, "expect": case.expect, "answer": result.answer,

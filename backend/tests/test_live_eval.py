@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from rag.eval.answer_eval import AnswerCase, answer_language, load_cases
+from rag.eval.answer_eval import AnswerCase, answer_language, load_cases, passes
 from rag.eval.live_eval import run_live
 from rag.llm.language import SENTENCES, LanguageHints, language_request, reply_language
 from tests.test_answers import ScriptedLLM, service
@@ -74,3 +74,26 @@ async def test_the_live_check_reports_wrong_facts_and_wrong_languages(services):
 def test_the_other_question_files_are_not_checked_for_language():
     cases = load_cases(EVAL / "answers_aaacet.jsonl")
     assert cases and not any(c.language or c.before for c in cases)
+
+
+def test_the_same_fact_in_another_style_passes():
+    assert passes("The library has 45,000+ e-books [S1].", ["45000"])
+    assert passes('It is accredited by NAAC with an "A" Grade.', ["‘A’ grade"])
+    assert passes("TNEA is a state-level counselling.", ["state level counselling"])
+    assert not passes("The library has 4,500 e-books.", ["45000"])
+
+
+async def test_not_found_is_not_a_pass(services):
+    llm = ScriptedLLM(*["[[NO_ANSWER]] The website does not give the tuition fee."] * 3)
+    report = await run_live(service(services, llm), [AnswerCase("What is the tuition fee for B.Tech Data Science?", ["tuition"])],
+                            pause=0, progress=lambda *_: None)
+    assert report.passed == 0 and "Wrong: no answer was found" in report.markdown()
+
+
+def test_filler_words_do_not_hide_the_page_that_answers():
+    from rag.index.bm25 import BM25Index
+
+    table = "B.E. COURSES\nDepartment: CIVIL ENGINEERING | INTAKE: 60\nDepartment: COMPUTER SCIENCE | INTAKE: 180"
+    others = [(f"p{i}", f"each hall number {i} has many chairs, much space and a stage") for i in range(30)]
+    index = BM25Index.build([("table", table), *others])
+    assert index.coverage("How many seats are there in each department? intake", "table") > 0.5

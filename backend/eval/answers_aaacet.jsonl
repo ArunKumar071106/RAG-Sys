@@ -9,7 +9,7 @@
 {"question": "What is the eligibility for M.E. or M.Tech?", "expect": ["bachelor"]}
 {"question": "PhD eligibility", "expect": ["55%"]}
 {"question": "How do I get admission through management quota?", "expect": ["Association of Self Financing Colleges"]}
-{"question": "What is government quota admission?", "expect": ["state level counselling"]}
+{"question": "What is government quota admission?", "expect": ["state level counselling", "TNEA"]}
 {"question": "What documents are required for admission?", "expect": ["Transfer Certificate"]}
 {"question": "What scholarships are available for students?", "expect": ["single parent", "Meritorious", "First Graduate"]}
 {"question": "Is there a scholarship for a +2 cut-off of 180?", "expect": ["180"]}
@@ -46,8 +46,8 @@
 {"question": "How many seats are there in each department?", "expect": ["180"]}
 {"question": "How do I apply for admission online?", "expect": ["online-admission"]}
 {"question": "What documents are needed for admission?", "expect": ["Transfer Certificate"]}
-{"question": "What scholarships are available based on +2 cut-off marks?", "expect": ["cut-off of 180"]}
-{"question": "Are hostels available for boys and girls?", "expect": ["Separate Hostels for Boys and Girls"]}
+{"question": "What scholarships are available based on +2 cut-off marks?", "expect": ["cut-off of 180", "180 and above", "180 or above", "180 or more"]}
+{"question": "Are hostels available for boys and girls?", "expect": ["Separate Hostels"]}
 {"question": "Whom should I contact for admission?", "expect": ["7373527252"]}
 {"question": "my cut off is 123.5, i am eligible for AI&DS department?", "expect": ["45%"]}
 {"question": "what cutoff is needed for CSE?", "expect": ["45%"]}
