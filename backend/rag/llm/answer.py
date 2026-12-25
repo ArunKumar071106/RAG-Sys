@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from rag.index.bm25 import tokenize
 from rag.llm.client import AnthropicLLM, ExtractiveAnswerer, LLMUnavailable
-from rag.llm.language import Language, LanguageHints, is_english, language_request, reply_language, sentence
+from rag.llm.language import Language, LanguageHints, is_english, language_request, reply_language, sentence, written_in
 from rag.llm.prompts import (ANSWER_TRANSLATE_PROMPT, CONTEXT_PROMPT, NO_ANSWER_MARKER, SYSTEM_PROMPT, TRANSLATE_PROMPT,
                              build_context, build_user_message)
 from rag.models import RetrievedChunk, RetrievedImage
@@ -44,6 +44,31 @@ _FOLLOWUP_RE = re.compile(
     r"^\s*(and|also|then|so|what about|how about|same for)\b|\b(it|its|it's|they|them|their|those|these|that one|he|she|his|her)\b",
     re.I,
 )
+
+
+# "The website content does not cover this question.": no answer, though the model left out its mark
+_NOT_FOUND_RES = [re.compile(pattern, re.I) for pattern in (
+    r"\b(website|content|information|details?|evidence|sources?|question)\b.*(\bnot\b|n['’]t\b|\bno\b).*"
+    r"\b(cover|mention|contain|include|provide|have|has|state|list|specif|address|available|found|find)",
+    r"(\bnot\b|n['’]t\b|\bunable to\b|\bno\b).*\b(find|found|have|information|details?|mention\w*)\b.*\b(website|content|information|details?|evidence|sources?|question|this|that)\b",
+    r"(இணையதள|வலைத்தள|தகவல்|விவர).*(இல்லை|கிடைக்கவில்லை|குறிப்பிடப்படவில்லை|இடம்பெறவில்லை|வழங்கப்படவில்லை|கண்டறிய முடியவில்லை)",
+    r"\b(website|details?|information|info|thagaval|vivaram)\b.*\b(illa|illai|illainga|kidaikk?ala|kidaikk?avillai|mention pannala|mention aagala|sollala|kudukk?ala)\b",
+)]
+NOT_FOUND_CHARS = 300  # longer than this, a reply says something
+
+
+def says_not_found(raw: str) -> bool:
+    """A reply without an answer, marked or not. One that cites a source is an answer, also when it adds that a
+    detail is not mentioned; so is one whose first sentence tells something."""
+    text = raw.replace(NO_ANSWER_MARKER, "").strip()
+    if not text or raw.lstrip().startswith(NO_ANSWER_MARKER):
+        return True
+    if _CITATION_RE.search(text):
+        return False
+    if NO_ANSWER_MARKER in raw:
+        return True
+    first = re.split(r"(?<=[.!?])\s|\n", text, maxsplit=1)[0]
+    return len(text) <= NOT_FOUND_CHARS and any(pattern.search(first) for pattern in _NOT_FOUND_RES)
 
 
 HISTORY_TURN_CHARS = 2000  # what a prompt uses of each earlier turn
@@ -346,7 +371,7 @@ class AnswerService:
 
     @staticmethod
     def _no_answer(raw: str) -> bool:
-        return not raw.strip() or raw.lstrip().startswith(NO_ANSWER_MARKER)
+        return says_not_found(raw)
 
     async def _second_look(self, question: str, query: str, history: list[ChatTurn], seen: list, images: list,
                            left: float, language: str, counts: list[RetrievedChunk]) -> tuple[list, str] | None:
@@ -434,8 +459,10 @@ class AnswerService:
                         | {m.group(2) for c in text.chunks for m in MD_LINK_RE.finditer(c.text)})
 
         if self._no_answer(raw):
-            # the model's own "not covered" sentence is in the answer's language
-            said = raw.replace(NO_ANSWER_MARKER, "").strip() if mode == "llm" and language != "english" else ""
+            # the model's own "not covered" sentence, when it is marked and in the answer's language
+            said = raw.replace(NO_ANSWER_MARKER, "").strip() if mode == "llm" and language != "english" and NO_ANSWER_MARKER in raw else ""
+            if said and written_in(said) != language:
+                said = ""
             return ChatResult(answer=said or sentence("no_answer", language), mode="no_answer", insufficient_evidence=True,
                               related_sources=[r.model_copy(update={"id": f"R{n}"}) for n, r in enumerate(pages[:3], start=1)],
                               model=model, notice=notice, timings_ms=timings)

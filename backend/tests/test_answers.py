@@ -732,3 +732,72 @@ async def test_no_answer_in_the_best_chunks_searches_wider_once(services):
     still = Answers()
     result = await AnswerService(services.retriever, still, top_k=1).answer("library timings")
     assert result.mode == "no_answer" and len(still.calls) == 2  # once more, not for ever
+
+
+LEAKED = "The official website content available to you does not cover this question."  # what a visitor once read
+
+
+@pytest.mark.parametrize("reply, not_found", [
+    (LEAKED, True), (f"{NO_ANSWER_MARKER}\n{LEAKED}", True), (f"Sorry!\n{NO_ANSWER_MARKER}", True), ("", True),
+    ("I could not find any information about this on the college website.", True),
+    ("The website doesn't mention a helipad. Please contact the college office.", True),
+    ("இந்தத் தகவல் கல்லூரி இணையதளத்தில் இல்லை.", True),
+    ("Indha details website la illa, college office ku call pannunga.", True),
+    # answers, also when they add that something is not mentioned
+    ("The canteen serves vegetarian food [S1]. The website does not mention today's menu.", False),
+    ("The website does not list a fixed cut-off; general candidates need 45% [S1].", False),
+    ("Yes, hostels are available for boys and girls.", False),
+    ("The college does not have a swimming pool, but it has a gym and a sports ground.", False),
+    ("Library la 45,000 books irukku.", False),
+])
+def test_a_reply_without_an_answer_is_recognised_with_and_without_its_mark(reply, not_found):
+    from rag.llm.answer import says_not_found
+
+    assert says_not_found(reply) is not_found
+
+
+@pytest.mark.parametrize("question, language", [
+    ("What is the tuition fee for B.Tech Data Science?", "english"),
+    ("பி.டெக் டேட்டா சயின்ஸ் கட்டணம் எவ்வளவு?", "tamil"), ("tuition fee evlo", "thanglish"),
+])
+async def test_the_visitor_reads_a_friendly_sentence_not_the_instructions(services, question, language):
+    from rag.llm.language import sentence
+
+    class Leaks:
+        name, calls = "leaks", 0
+
+        async def generate(self, system, messages):
+            if system == SYSTEM_PROMPT:
+                self.calls += 1
+                return LLMAnswer(text=LEAKED, model="fake")
+            return LLMAnswer(text="What is the tuition fee for B.Tech Data Science?", model="fake")
+
+    llm = Leaks()
+    result = await service(services, llm).answer(question)
+    assert result.answer == sentence("no_answer", language) and "available to you" not in result.answer
+    assert result.mode == "no_answer" and result.sources == [] and result.images == []
+
+
+def test_the_wider_search_is_tried_and_the_admin_sees_the_question(pipeline, services, tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from rag.api.app import create_app
+    from rag.feedback import FeedbackLog
+
+    looked = []
+
+    async def second_look(self, question, *rest):
+        looked.append(question)
+
+    monkeypatch.setattr(AnswerService, "_second_look", second_look)
+    monkeypatch.setattr(services, "answers", service(services, FakeLLM(LEAKED)))
+    settings = pipeline.settings.model_copy(update={"data_dir": tmp_path / "data"})
+    question = "What is the tuition fee for B.Tech Data Science?"
+    with TestClient(create_app(settings, services=services)) as client:
+        assert client.post("/api/chat", json={"message": question}).json()["mode"] == "no_answer"
+    assert looked == [question]
+    assert [row["question"] for row in FeedbackLog(settings.data_dir / "feedback").report().unanswered] == [question]
+
+
+def test_the_instructions_have_no_sentence_to_copy():
+    assert "available to you" not in SYSTEM_PROMPT
