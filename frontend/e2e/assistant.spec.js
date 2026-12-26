@@ -224,6 +224,19 @@ test("phones: the chat fills the screen and the menu button opens admission help
   await expect(panel.getByRole("navigation", { name: "College website" }).getByRole("link", { name: "Admissions" })).toBeAttached();
   await page.waitForTimeout(300); // the slide-in
   await page.screenshot({ path: join(SHOTS, "mobile-menu.png") });
+  // a menu taller than the screen scrolls: the map and the college's pages keep their full size, on short phones too
+  const full = page.viewportSize();
+  for (const height of [full.height, 640]) {
+    await page.setViewportSize({ width: full.width, height });
+    for (const box of [panel.getByRole("region", { name: "How to reach us" }), panel.getByRole("navigation", { name: "College website" })]) {
+      expect(await box.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1); // nothing is cut off
+      expect((await box.boundingBox()).height).toBeGreaterThan(150);
+    }
+    const last = panel.getByRole("navigation", { name: "College website" }).getByRole("link").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 0.9 });
+  }
+  await page.setViewportSize(full);
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(page.getByRole("button", { name: "Menu" })).toBeFocused();
