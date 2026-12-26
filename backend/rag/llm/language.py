@@ -34,7 +34,7 @@ exams result results scholarship scholarships canteen sports club clubs event ev
 _WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
 
 
-def _in_latin_letters(text: str) -> bool:
+def in_latin_letters(text: str) -> bool:
     letters = [ch for ch in text if ch.isalpha()]
     return sum(1 for ch in letters if ord(ch) < 0x250 or "LATIN" in unicodedata.name(ch, "")) >= 0.5 * len(letters)
 
@@ -45,7 +45,7 @@ def is_english(text: str) -> bool:
     A question mostly in a non-Latin script (Tamil, Hindi, Arabic, Chinese...) is not English;
     a Latin-script question is English when enough of its words are common English words.
     """
-    if not _in_latin_letters(text):
+    if not in_latin_letters(text):
         return False
     words = [w.lower() for w in _WORD_RE.findall(text) if len(w) > 1 or w.lower() in {"a", "i"}]
     if len(words) < 3:
@@ -77,7 +77,7 @@ def written_in(text: str, unknown: list[str] | None = None) -> Language:
         return "tamil"
     if is_tamil(text, unknown or ()):
         return "thanglish"
-    if not is_english(text) and (unknown is None or len(unknown) >= 3 or not _in_latin_letters(text)):
+    if not is_english(text) and (unknown is None or len(unknown) >= 3 or not in_latin_letters(text)):
         return "other"
     return "english" if any(w.lower() in _ENGLISH_SENTENCE for w in _WORD_RE.findall(text)) else ""
 

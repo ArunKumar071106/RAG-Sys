@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from rag.index.bm25 import tokenize
 from rag.llm.client import AnthropicLLM, ExtractiveAnswerer, LLMUnavailable
-from rag.llm.language import Language, LanguageHints, is_english, language_request, reply_language, sentence, written_in
+from rag.llm.language import Language, LanguageHints, in_latin_letters, is_english, language_request, reply_language, sentence, written_in
 from rag.llm.prompts import (ANSWER_TRANSLATE_PROMPT, CONTEXT_PROMPT, NO_ANSWER_MARKER, SYSTEM_PROMPT, TRANSLATE_PROMPT,
                              build_context, build_user_message)
 from rag.models import RetrievedChunk, RetrievedImage
@@ -364,9 +364,11 @@ class AnswerService:
         timings = result.timings_ms or {}
         log.info("Answered in %.1f s (search %.1f s, %s %.1f s)", time.perf_counter() - started,
                  timings.get("retrieval", 0) / 1000, result.mode, timings.get("generation", 0) / 1000)
-        # an AI answer in another language can be shown in English on request
+        # an AI answer in another language can be shown in English on request; an English list of names
+        # ("Transfer Certificate, Aadhar Card") has few common English words, so there the letters decide
+        english = in_latin_letters(result.answer) if language == "english" else is_english(result.answer)
         result.translatable = (self.llm is not None and result.mode != "extractive"
-                               and (language in ("tamil", "thanglish") or not is_english(result.answer)))
+                               and (language in ("tamil", "thanglish") or not english))
         return result
 
     @staticmethod

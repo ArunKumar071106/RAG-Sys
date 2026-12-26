@@ -6,6 +6,7 @@ import pytest
 
 from rag.llm.answer import NO_ANSWER_TEXT, AnswerService, ChatTurn, renumber_citations, sanitize_links
 from rag.llm.client import AnthropicLLM, LLMAnswer, LLMUnavailable
+from rag.llm.language import is_english
 from rag.llm.prompts import NO_ANSWER_MARKER, SYSTEM_PROMPT, TRANSLATE_PROMPT, build_context
 from rag.models import RetrievedChunk, RetrievedImage
 
@@ -359,6 +360,18 @@ async def test_english_answers_and_extractive_answers_are_not_translatable(servi
     assert not extractive.translatable
     with pytest.raises(LLMUnavailable):
         await service(services, None).translate("text")
+
+
+async def test_an_english_list_of_names_has_no_show_in_english_button(services):
+    names = ("Here are the documents required for admission [S1]:\n\n* Transfer Certificate\n* Community Certificate\n"
+             "* Aadhar Card\n* Bank passbook\n* Conduct Certificate\n* Demand Draft\n* Income Certificate")
+    assert not is_english(names)  # few common English words, so the words alone look like another language
+    question = "What is the fee for B.Tech Data Science?"
+    result = await service(services, ScriptedLLM(names)).answer(question)
+    assert result.mode == "llm" and result.language == "english" and not result.translatable
+    # the model replied in Tamil all the same: the button is there
+    result = await service(services, ScriptedLLM("கட்டணம் ஆண்டுக்கு Rs. 60,000 [S1].")).answer(question)
+    assert result.translatable
 
 
 async def test_one_word_department_follow_up(services):
