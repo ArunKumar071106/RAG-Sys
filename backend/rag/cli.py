@@ -328,8 +328,10 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("crawl")
     p.add_argument("--urls", help="file with one URL per line: fetch only these pages and merge them into the crawl")
-    for name in ("extract", "images", "chunk"):
+    for name in ("extract", "images"):
         sub.add_parser(name)
+    p = sub.add_parser("chunk")
+    p.add_argument("--full", action="store_true", help="chunk every page again, not only new and modified ones")
     p = sub.add_parser("index")
     p.add_argument("--full", action="store_true", help="drop and rebuild collections")
     p = sub.add_parser("all")

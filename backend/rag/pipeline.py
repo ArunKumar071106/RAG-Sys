@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from rag.config import BACKEND_DIR, Settings
-from rag.utils import update_status, utc_now
+from rag.utils import read_json, update_status, utc_now
 
 log = logging.getLogger(__name__)
 
@@ -120,7 +120,9 @@ def run_pipeline(settings: Settings, stages: tuple[str, ...] = STAGES, full: boo
         elif stage == "images":
             report["images"] = len(run_image_stage(settings))
         elif stage == "chunk":
-            report["chunks"] = len(run_chunking(settings))
+            report["chunks"] = len(run_chunking(settings, full=full))
+            done = read_json(settings.status_file).get("chunk", {})
+            report["chunking"] = {k: done.get(f"pages_{k}", 0) for k in ("new", "modified", "reused", "removed")}
         elif stage == "answers":
             from rag.admin_answers import merge_answer_chunks
 

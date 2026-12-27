@@ -288,6 +288,10 @@ class Settings(BaseSettings):
         return self.processed_dir / "chunks.jsonl"
 
     @property
+    def chunk_cache_file(self) -> Path:
+        return self.processed_dir / "chunk_cache.jsonl"
+
+    @property
     def images_file(self) -> Path:
         return self.processed_dir / "images.jsonl"
 

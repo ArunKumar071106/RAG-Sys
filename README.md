@@ -450,12 +450,14 @@ The crawler reads `robots.txt`, seeds itself from the WordPress sitemaps (all pa
 posts), skips archive listings, and keeps a polite rate of about one request per second, so a full crawl takes 45 to
 60 minutes. Individual stages: `python -m rag.cli crawl | extract | images | chunk | index [--full] | status` (run
 from `backend/`). Indexing is **incremental** by default: only changed pages are re-embedded and removed pages are
-deleted. Changing the embedding model or dimension automatically triggers a full rebuild, so vectors from different
+deleted. Chunking is incremental too: only new and modified pages are chunked, and the others keep their chunks from
+the last run (`data/processed/chunk_cache.jsonl`); `chunk --full` or `all --full` chunks every page again. Changing the
+embedding model or dimension automatically triggers a full rebuild, so vectors from different
 models are never mixed.
 
 #### Monthly refresh, automatically
-The college adds news, notices and pages every month. Arivazhai can crawl the website again, index only what
-changed, and email the admin a summary ("12 pages changed", or what went wrong). Pick one way:
+The college adds news, notices and pages every month. Arivazhai can crawl the website again, chunk and index
+only what is new or changed, and email the admin a summary ("12 pages changed", or what went wrong). Pick one way:
 
 * **The server runs all the time:** set `REFRESH_EVERY_DAYS=30` (and `REFRESH_HOUR=2`, at night) in `.env`. The
   API refreshes every 30 days while it runs, and the running assistant switches to the new index by itself. A

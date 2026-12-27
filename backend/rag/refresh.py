@@ -31,6 +31,12 @@ def _now() -> datetime:
     return datetime.now().astimezone()
 
 
+def _chunked(pages: dict) -> str:
+    if not pages["modified"] and not pages["reused"]:
+        return f"all {pages['new']}"  # the first time, or everything on request
+    return f"{pages['new']} new, {pages['modified']} modified ({pages['reused']} reused)"
+
+
 @dataclass
 class RefreshResult:
     ok: bool
@@ -66,12 +72,14 @@ class RefreshResult:
             index = self.report.get("index") or {}
             text = index.get("text") or {}
             images = index.get("images") or {}
+            chunking = self.report.get("chunking") or {}
             lines += [
                 "The assistant now answers from the current official website.",
                 "",
                 f"  Pages read:            {self.report.get('documents', '-')}",
                 f"  Pages changed:         {text.get('changed_documents', '-')}",
                 f"  Pages removed:         {text.get('removed_documents', '-')}",
+                *([f"  Pages chunked:         {_chunked(chunking)}"] if chunking else []),
                 f"  Text passages updated: {text.get('upserted', '-')} (removed {text.get('deleted', '-')})",
                 f"  Images:                {self.report.get('images', '-')} (updated {images.get('upserted', '-')})",
             ]

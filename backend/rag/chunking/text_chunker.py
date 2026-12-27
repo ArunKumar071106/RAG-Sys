@@ -25,6 +25,9 @@ from rag.chunking.tokens import count_tokens
 from rag.models import Block, PageDocument, TextChunk
 from rag.utils import sha256_text, short_id
 
+# raise it when a change here gives other chunks for the same page, so the next refresh chunks every page again
+CHUNKER_VERSION = 1
+
 _ABBREVIATIONS = {
     "dr", "mr", "mrs", "ms", "prof", "no", "st", "sr", "jr", "vs", "etc", "e.g", "i.e", "fig", "dept",
     "b.e", "m.e", "b.tech", "m.tech", "ph.d", "m.b.a", "m.c.a", "b.sc", "m.sc", "a.m", "p.m", "approx", "est", "govt", "ltd", "pvt",

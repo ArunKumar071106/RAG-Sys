@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from rag.chunking.cache import ChunkCache
 from rag.chunking.text_chunker import StructureAwareChunker
 from rag.config import Settings
 from rag.extraction.stage import load_duplicates
@@ -31,24 +32,30 @@ def dedupe_chunks(chunks: list[TextChunk]) -> tuple[list[TextChunk], int]:
     return list(kept.values()), removed
 
 
-def run_chunking(settings: Settings) -> list[TextChunk]:
+def run_chunking(settings: Settings, full: bool = False) -> list[TextChunk]:
+    """Chunk the new and modified pages and reuse the chunks of the others (``full``: chunk every page).
+    The result is the same as chunking everything."""
     chunker = StructureAwareChunker(
         chunk_size=settings.chunk_size_tokens,
         overlap=settings.chunk_overlap_tokens,
         min_tokens=settings.chunk_min_tokens,
     )
+    cache = ChunkCache(settings.chunk_cache_file, chunker, full=full)
     duplicates = load_duplicates(settings)
     chunks: list[TextChunk] = []
     docs = 0
     for doc in read_jsonl(settings.documents_file, PageDocument):
         docs += 1
-        chunks.extend(chunker.chunk_document(doc, duplicates.get(doc.url)))
+        chunks.extend(cache.chunk_document(doc, duplicates.get(doc.url)))
+    pages = cache.save()
     from rag.admin_answers import answer_chunks
 
     chunks.extend(answer_chunks(settings))  # the admin's answers to unanswered questions stay in the index
     chunks, removed = dedupe_chunks(chunks)
     write_jsonl(settings.chunks_file, chunks)
     avg = round(sum(c.token_count for c in chunks) / len(chunks), 1) if chunks else 0
-    update_status(settings.status_file, "chunk", documents=docs, chunks=len(chunks), duplicate_chunks=removed, avg_tokens=avg)
-    log.info("Chunked %d documents into %d chunks (%d duplicates removed)", docs, len(chunks), removed)
+    update_status(settings.status_file, "chunk", documents=docs, chunks=len(chunks), duplicate_chunks=removed, avg_tokens=avg,
+                  **{f"pages_{k}": v for k, v in pages.items()})
+    log.info("Chunked %d new and %d modified pages, reused %d, %d removed: %d chunks of %d documents (%d duplicates removed)",
+             pages["new"], pages["modified"], pages["reused"], pages["removed"], len(chunks), docs, removed)
     return chunks
