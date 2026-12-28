@@ -110,7 +110,7 @@ async def test_an_english_question_after_tamil_ones_is_answered_in_english(servi
     history = [ChatTurn(role="user", content=TAMIL), ChatTurn(role="assistant", content="தெரியவில்லை")]
     result = await service(services, llm).answer("What is the tuition fee for B.Tech Data Science?", history)
     system, messages = llm.calls[-1]
-    assert system == SYSTEM_PROMPT and messages[-1]["content"].endswith("Reply in English.") and result.language == "english"
+    assert system == SYSTEM_PROMPT and messages[-1]["content"].endswith(REPLY_IN["english"]) and result.language == "english"
 
 
 def test_the_api_takes_and_returns_the_language(pipeline, services, tmp_path):
@@ -142,13 +142,50 @@ def test_the_name_of_the_language_is_not_a_heading_of_a_tamil_answer(label):
 
 @pytest.mark.parametrize("text, language", [
     ("Tamil Nadu students ku 50% seats irukku [S1].", "thanglish"), ("Tamil medium students um apply pannalam [S1].", "thanglish"),
-    ("Thanglish la kelunga, naan badhil solren.", "thanglish"), ("Tamil\n\n- Dr. A (Tamil department) [S1]", "thanglish"),
+    ("Thanglish la kelunga, naan badhil solren.", "thanglish"),
     ("தமிழ் வழியில் படித்தவர்களும் விண்ணப்பிக்கலாம் [S1].", "tamil"), ("தமிழ்: 35 மதிப்பெண்கள் [S1]", "tamil"),
-    ("**English**\n\nThe English department has 5 faculty members [S1].", "english"), ("Tamil: 35 marks [S1]", "english"),
+    ("English is taught in the first year [S1].", "english"), ("English and Tamil are taught [S1].", "english"),
+    ("Tamil: 35 marks [S1]", "english"), ("English: 35 marks [S1]", "thanglish"), ("English", "english"),
     ("Thanglish", "thanglish"), ("", "tamil"),
 ])
-def test_real_sentences_and_english_answers_stay_as_they_are(text, language):
+def test_real_sentences_stay_as_they_are(text, language):
     assert without_language_label(text, language) == text
+
+
+@pytest.mark.parametrize("label", ["English\n\n", "**English**\n", "## English\n\n", "English:\n", "Reply in English:\n", "English: "])
+def test_the_word_english_is_not_a_heading_either(label):
+    answer = "The tuition fee is Rs. 60,000 a year [S1]."
+    assert without_language_label(label + answer, "english", "What is the tuition fee?") == answer
+
+
+@pytest.mark.parametrize("label", ["English\n\n", "**Tamil**\n", "தமிழ்\n\n", "ஆங்கிலம்\n", "Tamil (Thanglish)\n\n"])
+def test_nor_the_name_of_another_language(label):
+    assert without_language_label(label + THANGLISH_ANSWER, "thanglish", "Cyber department pathi sollu") == THANGLISH_ANSWER
+
+
+@pytest.mark.parametrize("text, language, question", [
+    ("**English**\n\n- Dr. A [S1]", "english", "Who are the faculty of the English department?"),
+    ("Tamil\n\n- Dr. A [S1]", "thanglish", "Tamil department faculty yaaru"),
+    ("ஆங்கிலம்\n\n- Dr. A [S1]", "tamil", "ஆங்கிலத் துறை ஆசிரியர்கள் யார்?"),
+])
+def test_the_department_of_a_language_keeps_its_heading(text, language, question):
+    assert without_language_label(text, language, question) == text
+    labelled = "Thanglish\n\n" + text  # that is no department
+    assert without_language_label(labelled, language, question) == text
+
+
+async def test_a_follow_up_about_the_english_department_keeps_its_heading(services):
+    # only the rewritten question names the department
+    llm = ScriptedLLM("What is the tuition fee of the English department, B.Tech Data Science?", "**English**\n\nRs. 60,000 a year [S1].")
+    history = [ChatTurn(role="user", content="Tell me about the English department"), ChatTurn(role="assistant", content="It is ...")]
+    result = await service(services, llm).answer("and what is its fee?", history)
+    assert result.answer.startswith("**English**")
+
+
+async def test_show_in_english_has_no_english_line(services):
+    svc = service(services, ScriptedLLM("English\n\nThe hostel has rooms for boys and girls [S1].", "**English**\n\n- Dr. A [S1]"))
+    assert await svc.translate("Hostel-la rooms irukku [S1].") == "The hostel has rooms for boys and girls [S1]."
+    assert await svc.translate("**English**\n\n- Dr. A [S1]") == "**English**\n\n- Dr. A [S1]"
 
 
 def test_bold_words_after_the_label_stay_bold():
@@ -170,6 +207,6 @@ async def test_not_found_has_no_thanglish_line_either(services, raw):
 
 
 def test_the_note_about_the_language_has_no_sentence_to_copy():
-    for language in ("tamil", "thanglish"):
+    for language in ("english", "tamil", "thanglish"):
         assert "never name the language" in REPLY_IN[language]
     assert "call pannunga" not in REPLY_IN["thanglish"] and "doubt" not in REPLY_IN["thanglish"]

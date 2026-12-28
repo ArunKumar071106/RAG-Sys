@@ -336,7 +336,9 @@ class AnswerService:
         if result.refused or not result.text.strip():
             raise LLMUnavailable("The translation was not returned")
         allowed = set(re.findall(r"https?://[^\s)\]>]+", text))
-        return sanitize_links(result.text.strip(), allowed)
+        # a heading of the answer itself ("English", the department) stays, a name the model added goes
+        first_line = text.strip().partition("\n")[0]
+        return sanitize_links(without_language_label(result.text.strip(), language.lower(), first_line), allowed)
 
     @staticmethod
     def asked(message: str, history: list[ChatTurn]) -> tuple[str, list[ChatTurn]]:
@@ -393,7 +395,7 @@ class AnswerService:
         except LLMUnavailable as exc:
             log.warning("No second look for an answer: %s", exc)
             return None
-        raw = without_language_label(result.text, language)
+        raw = without_language_label(result.text, language, f"{question} {query}")
         found = not result.refused and not self._no_answer(raw)
         log.info("Second look with %d chunks: %s", len(chunks), "answered" if found else "still no answer")
         return (chunks, raw) if found else None
@@ -434,7 +436,7 @@ class AnswerService:
                 if result.refused:
                     return ChatResult(answer=sentence("refused", language), mode="no_answer", insufficient_evidence=True,
                                       model=model, timings_ms=timings)
-                raw = without_language_label(result.text, language)
+                raw = without_language_label(result.text, language, f"{question} {query}")
                 if self._no_answer(raw):
                     wider = await self._second_look(question, query, history, text.chunks, images,
                                                     ANSWER_BUDGET_SECONDS - (time.perf_counter() - t0), language, counts)
@@ -465,7 +467,7 @@ class AnswerService:
         if self._no_answer(raw):
             # the model's own "not covered" sentence, when it is marked and in the answer's language
             said = raw.replace(NO_ANSWER_MARKER, "").strip() if mode == "llm" and language != "english" and NO_ANSWER_MARKER in raw else ""
-            said = without_language_label(said, language)
+            said = without_language_label(said, language, f"{question} {query}")
             if said and written_in(said) != language:
                 said = ""
             return ChatResult(answer=said or sentence("no_answer", language), mode="no_answer", insufficient_evidence=True,

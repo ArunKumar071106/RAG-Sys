@@ -3,7 +3,7 @@
 import pytest
 
 from rag.llm.answer import AnswerService
-from rag.llm.prompts import SYSTEM_PROMPT, TRANSLATE_PROMPT
+from rag.llm.prompts import REPLY_IN, SYSTEM_PROMPT, TRANSLATE_PROMPT
 from rag.retrieval.tanglish import is_tamil, to_english
 from tests.test_answers import ScriptedLLM, service
 
@@ -54,7 +54,7 @@ async def test_a_short_one_needs_no_translation_and_english_gets_no_tamil_note(s
     assert "Reply in Thanglish" in llm.calls[0][1][-1]["content"]
     llm = ScriptedLLM("The fee is Rs. 60,000 per year [S1].")
     await service(services, llm).answer("What is the fee for B.Tech Data Science?")
-    assert llm.calls[0][1][-1]["content"].endswith("Reply in English.")
+    assert llm.calls[0][1][-1]["content"].endswith(REPLY_IN["english"])
 
 
 def test_suggestions_for_tamil_in_english_letters(services):

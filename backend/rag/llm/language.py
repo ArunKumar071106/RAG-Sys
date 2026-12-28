@@ -142,20 +142,32 @@ def reply_language(question: str, hints: LanguageHints, earlier: list[str], unkn
     return "tamil" if hints.setting == "ta" else "english"
 
 
-# the name of the language as the first line of a reply ("**Thanglish**", "Reply in Tamil:"), or in front of its first
-# sentence ("Thanglish: ..."). In Tamil letters only on a line of its own: "தமிழ்: 35" can be the marks in Tamil.
-_LABEL_NAMES = {"tamil": (r"tamil", r"தமிழ்|தமிழில்"), "thanglish": (r"tha?nglish|tanglish|tamlish", r"தங்கிலீஷ்|தங்கிலிஷ்")}
-_LABEL_RES = {language: re.compile(
-    rf"^[\s#*_>(\[\"'`]*(?:(?:reply|answer|response|language)\s*(?:in\b|:)?\s*)?"
-    rf"(?:(?:{latin}|{tamil})[*_)\]\"'`]*\s*:?[*_)\]\"'`]*[ \t]*\n+|(?:{latin})[*_)\]\"'`]*\s*:[*_]*\s*)", re.I)
-    for language, (latin, tamil) in _LABEL_NAMES.items()}
+# the name of a language as the first line of a reply ("**Thanglish**", "Reply in English:"), or the name of the
+# reply's own language in front of its first sentence ("Thanglish: ..."; not "தமிழ்: 35", the marks in Tamil)
+_LANGUAGE_NAMES = {"english": r"english", "tamil": r"tamil", "thanglish": r"tha?nglish|tanglish|tamlish"}
+_SUBJECT_NAMES = r"english|tamil|ஆங்கிலம்|ஆங்கிலத்தில்|இங்கிலீஷ்|தமிழ்|தமிழில்"  # also departments and school subjects
+_ONLY_LANGUAGES = _LANGUAGE_NAMES["thanglish"] + r"|தங்கிலீஷ்|தங்கிலிஷ்"
+_LABEL_START = r"^[\s#*_>(\[\"'`]*(?:(?:reply|answer|response|language)\s*(?:in\b|:)?\s*)?"
+_LABEL_END = r"[*_)\]\"'`]*\s*:?[*_)\]\"'`]*[ \t]*\n+"
+_LABEL_LINE_RE = re.compile(rf"{_LABEL_START}(?:(?:{_SUBJECT_NAMES})\s*\(?)?(?:{_ONLY_LANGUAGES}){_LABEL_END}", re.I)
+_SUBJECT_LINE_RE = re.compile(rf"{_LABEL_START}(?:{_SUBJECT_NAMES}){_LABEL_END}", re.I)
+_LABEL_PREFIX_RES = {language: re.compile(rf"{_LABEL_START}(?:{names})[*_)\]\"'`]*\s*:[*_]*\s*", re.I)
+                     for language, names in _LANGUAGE_NAMES.items()}
+_ABOUT_A_LANGUAGE_RE = re.compile(r"english|tamil(?!\s*nadu)|ஆங்கில|இங்கிலீஷ|தமிழ்(?!நாடு|\s*நாடு)|தமிழி", re.I)
 
 
-def without_language_label(text: str, language: str) -> str:
-    """The AI model is told "Reply in Thanglish" and sometimes writes that name above its answer. English answers
-    are left alone: there "English" can be a real heading (the department)."""
-    label = _LABEL_RES.get(language)
-    return label.sub("", text, count=1).lstrip() or text if label and label.match(text) else text
+def without_language_label(text: str, language: str, question: str = "") -> str:
+    """The AI model is told "Reply in Thanglish" and sometimes writes the name of the language above its answer.
+    "English" and "Tamil" stay when the question is about them: there they can be a real heading (the department)."""
+    patterns = [_LABEL_LINE_RE]
+    if not _ABOUT_A_LANGUAGE_RE.search(question):
+        patterns.append(_SUBJECT_LINE_RE)
+    if language == "thanglish" or len(patterns) > 1:
+        patterns += filter(None, [_LABEL_PREFIX_RES.get(language)])
+    for pattern in patterns:
+        if match := pattern.match(text):
+            return text[match.end():].lstrip() or text
+    return text
 
 
 # Arivazhai's own sentences (the rest is written by the AI model)
