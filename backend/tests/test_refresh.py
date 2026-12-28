@@ -143,3 +143,33 @@ def test_a_crawl_far_smaller_than_last_time_keeps_the_old_knowledge_base(tmp_pat
     monkeypatch.setattr(extraction, "run_extraction", extract_all)
     assert pipeline.run_pipeline(settings, ("crawl", "extract")) == {"documents": 88}  # a normal month
     assert not (settings.data_dir / "before_refresh").exists()
+
+
+def test_the_email_warns_when_a_limit_left_something_out():
+    now = datetime.now(TZ)
+
+    def text(**limits) -> str:
+        return RefreshResult(True, now, now, report={**REPORT, "limits": limits}).text()
+
+    assert "Warning" not in text() and "Warning" not in RefreshResult(True, now, now, report=REPORT).text()
+    pages = text(pages={"used": 400})
+    assert "Warning: the crawl stopped at its limit of 400 pages" in pages and "CRAWL_MAX_PAGES" in pages and "IMAGE_MAX" not in pages
+    images = text(images={"used": 1500, "on_website": 5908})
+    assert "only 1500 of the website's 5908 images" in images and "IMAGE_MAX_COUNT" in images and "CRAWL_MAX" not in images
+
+
+def test_the_pipeline_reports_the_limits_it_reached(tmp_path, monkeypatch):
+    from rag import pipeline
+    from rag.images import stage as images
+    from rag.utils import update_status
+    from tests.conftest import make_settings
+
+    settings = make_settings(tmp_path / "data", crawl_max_pages=400, image_max_count=1500)
+
+    def run(limit_reached: bool, on_website: int) -> dict:
+        monkeypatch.setattr(pipeline, "run_crawl_subprocess", lambda s: update_status(s.status_file, "crawl", limit_reached=limit_reached))
+        monkeypatch.setattr(images, "run_image_stage", lambda s: update_status(s.status_file, "images", on_website=on_website) or [])
+        return pipeline.run_pipeline(settings, ("crawl", "images")).get("limits", {})
+
+    assert run(False, 1500) == {}
+    assert run(True, 5908) == {"pages": {"used": 400}, "images": {"used": 1500, "on_website": 5908}}

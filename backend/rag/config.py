@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     image_max_bytes: int = 10 * 1024 * 1024
     image_min_dimension: int = 80
     image_download_timeout: int = 30
-    image_max_count: int = 1500
+    image_max_count: int = 10_000  # the website's pages use about 5,900; the refresh email warns when it leaves some out
     image_allowed_domains: CsvList = []  # extra image/CDN hosts besides the crawl domains
     image_download_workers: int = 3
     ocr_engine: Literal["rapidocr", "tesseract", "none"] = "rapidocr"

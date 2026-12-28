@@ -175,3 +175,46 @@ def test_a_new_server_reuses_the_vectors_through_the_record_in_qdrant(settings, 
     manifest_path(settings).unlink()  # a fresh deployment: data/processed only, no data/index
     assert Indexer.build_needed(settings, embedder, store) == ""  # nothing to embed or upload again
     assert read_json(manifest_path(settings))["counts"]["text_chunks"] == 2
+
+
+def photo(name, text="photo"):
+    return ImageChunk(chunk_id=name, image_id=name, url="u", source_page="p", page_title="t", heading="h", text=text, content_hash=text)
+
+
+def test_a_growing_website_counts_only_its_new_and_changed_pages(settings, store):
+    """27 Dec: a few new pages, and the refresh email said that all 2,443 had changed."""
+    settings.ensure_dirs()
+    pages = [chunk(f"d{i}", 0, f"text number {i}") for i in range(20)]
+    write_jsonl(settings.chunks_file, pages)
+    write_jsonl(settings.image_chunks_file, [photo("i1")])
+    indexer = Indexer(settings, HashingEmbedder(64), store)
+    indexer.run()
+
+    write_jsonl(settings.chunks_file, [*pages, chunk("new", 0, "a new notice")])
+    text = indexer.run()["text"]
+    assert (text["changed_documents"], text["unchanged_documents"], text["upserted"]) == (1, 20, 1)
+
+    # another new page, and one with a new title only: its title is updated in the same refresh
+    renamed = pages[0].model_copy(update={"page_title": "Contact details"})
+    write_jsonl(settings.chunks_file, [renamed, *pages[1:], chunk("new", 0, "a new notice"), chunk("new2", 0, "another notice")])
+    report = indexer.run()
+    assert report["text"]["changed_documents"] == 2 and report["validation"]["ok"]
+    hits = store.search(settings.qdrant_text_collection, HashingEmbedder(64).embed_query(renamed.embedding_text()), 30)
+    assert next(h for h in hits if h[0] == renamed.chunk_id)[-1]["page_title"] == "Contact details"
+
+    # more photos than before change no page
+    write_jsonl(settings.image_chunks_file, [photo("i1"), photo("i2", "another photo")])
+    report = indexer.run()
+    assert report["text"]["changed_documents"] == 0 and report["images"]["upserted"] == 1 and report["validation"]["ok"]
+
+
+def test_lost_vectors_are_uploaded_again_while_the_website_grows(settings, store):
+    settings.ensure_dirs()
+    pages = [chunk(f"d{i}", 0, f"text number {i}") for i in range(5)]
+    write_jsonl(settings.chunks_file, pages)
+    write_jsonl(settings.image_chunks_file, [photo("i1")])
+    indexer = Indexer(settings, HashingEmbedder(64), store)
+    indexer.run()
+    store.delete_ids(settings.qdrant_text_collection, [pages[2].chunk_id])
+    write_jsonl(settings.chunks_file, [*pages, chunk("new", 0, "a new notice")])
+    assert indexer.run()["validation"]["ok"] and store.count(settings.qdrant_text_collection) == 6

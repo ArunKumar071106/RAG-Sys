@@ -148,6 +148,7 @@ def run_crawl(settings: Settings | None = None, urls: list[str] | None = None) -
         state="finished",
         finished_at=utc_now(),
         pages=pages,
+        limit_reached=not urls and stats.get("item_scraped_count", 0) >= settings.crawl_max_pages,
         robots_forbidden=stats.get("robotstxt/forbidden", 0),
         http_errors=stats.get("spider_exceptions/count", 0) + stats.get("downloader/exception_count", 0),
     )

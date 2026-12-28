@@ -172,8 +172,10 @@ class Indexer:
 
         self.store.ensure_collection(s.qdrant_text_collection, self.embedder.dim, recreate=full)
         self.store.ensure_collection(s.qdrant_image_collection, self.embedder.dim, recreate=full)
-        if not full and (self.store.count(s.qdrant_text_collection) < len(text_chunks)
-                         or self.store.count(s.qdrant_image_collection) < len(image_chunks)):
+        # how many vectors the last finished build left there; a website that grew has more chunks now, which is no loss
+        stored = manifest.get("counts", {}) if manifest.get("complete") else {}
+        if not full and (self.store.count(s.qdrant_text_collection) < stored.get("text_chunks", len(text_chunks))
+                         or self.store.count(s.qdrant_image_collection) < stored.get("image_chunks", len(image_chunks))):
             # e.g. a new Qdrant Cloud cluster, or an upload that failed: send every vector not stored yet
             log.info("The vector store is missing vectors; uploading the missing ones")
             self._skip_existing = True

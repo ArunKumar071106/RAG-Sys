@@ -177,3 +177,21 @@ def test_gps_camera_stamps_are_removed_from_ocr_text():
     banner = "AAA COLLEGE OF ENGINEERING AND TECHNOLOGY\nDepartment of EEE\nGuest Lecture on Smart Grids"
     assert clean_ocr_text(banner) == banner
     assert clean_ocr_text(banner + "\nGPS Map Camera\nLat 9.5") == banner
+
+
+def test_images_over_the_limit_are_counted(tmp_path):
+    from rag.config import Settings
+    from rag.images.stage import run_image_stage
+    from rag.models import ImageRef, PageDocument
+    from rag.utils import read_json, write_jsonl
+    from tests.conftest import make_settings
+
+    assert Settings.model_fields["image_max_count"].default >= 10_000  # the website's pages use about 5,900
+    settings = make_settings(tmp_path / "data", crawl_allowed_domains=["c.example"], image_max_count=2)
+    settings.ensure_dirs()
+    refs = [ImageRef(url=f"https://c.example/{i}.png", source_page="https://c.example/p") for i in range(3)]
+    write_jsonl(settings.documents_file, [PageDocument(doc_id="p", url="https://c.example/p", title="P", content_hash="h", images=refs)])
+    dl = make_downloader(settings.images_dir, {r.url: httpx.Response(200, content=png_bytes()) for r in refs})
+    assert len(run_image_stage(settings, downloader=dl)) == 2
+    status = read_json(settings.status_file)["images"]
+    assert (status["total"], status["on_website"]) == (2, 3)

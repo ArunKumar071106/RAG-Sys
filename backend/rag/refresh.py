@@ -37,6 +37,17 @@ def _chunked(pages: dict) -> str:
     return f"{pages['new']} new, {pages['modified']} modified ({pages['reused']} reused)"
 
 
+def _warnings(limits: dict) -> list[str]:
+    lines = []
+    if pages := limits.get("pages"):
+        lines += [f"Warning: the crawl stopped at its limit of {pages['used']} pages, so some pages are missing.",
+                  "Set a higher CRAWL_MAX_PAGES in the server's .env file and restart.", ""]
+    if images := limits.get("images"):
+        lines += [f"Warning: only {images['used']} of the website's {images['on_website']} images are used.",
+                  "Set a higher IMAGE_MAX_COUNT in the server's .env file and restart.", ""]
+    return lines
+
+
 @dataclass
 class RefreshResult:
     ok: bool
@@ -73,9 +84,11 @@ class RefreshResult:
             text = index.get("text") or {}
             images = index.get("images") or {}
             chunking = self.report.get("chunking") or {}
+            limits = self.report.get("limits") or {}
             lines += [
                 "The assistant now answers from the current official website.",
                 "",
+                *_warnings(limits),
                 f"  Pages read:            {self.report.get('documents', '-')}",
                 f"  Pages changed:         {text.get('changed_documents', '-')}",
                 f"  Pages removed:         {text.get('removed_documents', '-')}",

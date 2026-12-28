@@ -61,7 +61,10 @@ def run_image_stage(settings: Settings, downloader: ImageDownloader | None = Non
     docs = list(read_jsonl(settings.documents_file, PageDocument))
     allowed = settings.crawl_allowed_domains + settings.image_allowed_domains
     refs, pages = collect_image_refs(docs, allowed)
+    on_website = len(refs)
     refs = refs[: settings.image_max_count]
+    if on_website > len(refs):
+        log.warning("Only the first %d of %d images are used (IMAGE_MAX_COUNT)", len(refs), on_website)
     html_pages = sum(1 for d in docs if d.content_type == "text/html")
 
     # Reuse previous results for unchanged URLs (incremental runs).
@@ -180,7 +183,7 @@ def run_image_stage(settings: Settings, downloader: ImageDownloader | None = Non
     counts: dict[str, int] = {}
     for r in records:
         counts[r.status] = counts.get(r.status, 0) + 1
-    update_status(settings.status_file, "images", total=len(records), chunks=len(chunks), ocr_engine=ocr.name,
+    update_status(settings.status_file, "images", total=len(records), on_website=on_website, chunks=len(chunks), ocr_engine=ocr.name,
                   with_ocr_text=sum(1 for r in ok_records if r.ocr_text), described=sum(1 for r in ok_records if r.description),
                   **{f"status_{k}": v for k, v in counts.items()})
     log.info("Images: %s; %d image chunks", counts, len(chunks))

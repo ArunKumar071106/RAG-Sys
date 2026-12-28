@@ -58,3 +58,15 @@ def test_crawl_specific_urls_merges_into_existing_pages(pipeline, tmp_path):
     run_crawl_subprocess(settings, str(urls))
     merged = {json.loads(line)["url"] for line in settings.pages_file.read_text().splitlines()}
     assert merged == {p["url"] for p in original}  # the missing page is back, nothing else lost or added
+
+
+def test_a_crawl_that_stops_at_the_page_limit_says_so(pipeline, tmp_path):
+    from rag.pipeline import run_crawl_subprocess
+    from rag.utils import read_json
+    from tests.conftest import make_settings
+
+    assert read_json(pipeline.settings.status_file)["crawl"]["limit_reached"] is False
+    settings = make_settings(tmp_path / "data", crawl_start_urls=[pipeline.base_url + "/"], crawl_max_pages=3)
+    settings.ensure_dirs()
+    run_crawl_subprocess(settings)
+    assert read_json(settings.status_file)["crawl"]["limit_reached"] is True

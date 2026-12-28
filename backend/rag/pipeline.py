@@ -95,6 +95,18 @@ class _ShrinkGuard:
         shutil.rmtree(self.backup_dir, ignore_errors=True)
 
 
+def _limits_reached(settings: Settings, stages: tuple[str, ...]) -> dict:
+    """The limits that left a part of the website out of this run, for the refresh email."""
+    status = read_json(settings.status_file)
+    limits: dict = {}
+    if "crawl" in stages and status.get("crawl", {}).get("limit_reached"):
+        limits["pages"] = {"used": settings.crawl_max_pages}
+    on_website = status.get("images", {}).get("on_website", 0)
+    if "images" in stages and on_website > settings.image_max_count:
+        limits["images"] = {"used": settings.image_max_count, "on_website": on_website}
+    return limits
+
+
 def run_pipeline(settings: Settings, stages: tuple[str, ...] = STAGES, full: bool = False, store=None, embedder=None) -> dict:
     from rag.chunking.stage import run_chunking
     from rag.extraction.stage import run_extraction
@@ -141,4 +153,6 @@ def run_pipeline(settings: Settings, stages: tuple[str, ...] = STAGES, full: boo
                     store.close()
     if guard:
         guard.done()
+    if limits := _limits_reached(settings, stages):
+        report["limits"] = limits
     return report
