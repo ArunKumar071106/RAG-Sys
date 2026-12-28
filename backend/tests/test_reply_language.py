@@ -5,8 +5,8 @@ from fastapi.testclient import TestClient
 
 from rag.api.app import create_app
 from rag.llm.answer import ChatTurn
-from rag.llm.language import LanguageHints, language_request, reply_language, sentence, written_in
-from rag.llm.prompts import SYSTEM_PROMPT
+from rag.llm.language import LanguageHints, language_request, reply_language, sentence, without_language_label, written_in
+from rag.llm.prompts import NO_ANSWER_MARKER, REPLY_IN, SYSTEM_PROMPT
 from tests.test_answers import ScriptedLLM, service
 
 TAMIL = "விடுதி கட்டணம் எவ்வளவு?"
@@ -86,7 +86,7 @@ async def test_a_requested_language_stays_and_the_question_before_is_answered_ag
     history = [ChatTurn(role="user", content=fee), ChatTurn(role="assistant", content="Rs. 60,000 per year")]
     result = await service(services, llm).answer("tamil la sollunga", history)
     asked = llm.calls[-1][1][-1]["content"]
-    assert f"<question>{fee}</question>" in asked and asked.endswith("Reply in Tamil, written in Tamil script.")
+    assert f"<question>{fee}</question>" in asked and asked.endswith(REPLY_IN["tamil"])
     assert result.language == "tamil" and result.language_requested and "60,000" in result.answer
     # the next question, in English, is still answered in Tamil: the visitor asked for it
     llm = ScriptedLLM("கட்டணம் Rs. 60,000 [S1].")
@@ -123,3 +123,53 @@ def test_the_api_takes_and_returns_the_language(pipeline, services, tmp_path):
         only = client.post("/api/chat", json={"message": "reply in tamil"}).json()
         assert only["language"] == "tamil" and only["language_requested"] and only["mode"] == "llm"
         assert client.post("/api/chat", json={"message": "hi", "language": {"via": "telepathy"}}).status_code == 422
+
+
+THANGLISH_ANSWER = "AAA College-la **Cyber Security** department paththi sollum bodhu, idhu oru B.E. program [S1]."
+TAMIL_ANSWER = "விடுதி வசதி உள்ளது [S1]."
+
+
+@pytest.mark.parametrize("label", ["Thanglish\n\n", "**Thanglish**\n", "## Thanglish\n\n", "Thanglish:\n", "**Thanglish:** ", "Thanglish: ",
+                                   "Reply in Thanglish:\n", "Tanglish\n", "(Thanglish)\n", "Language: Thanglish\n\n", "\nThanglish  \n\n"])
+def test_the_name_of_the_language_is_not_a_heading_of_the_answer(label):
+    assert without_language_label(label + THANGLISH_ANSWER, "thanglish") == THANGLISH_ANSWER
+
+
+@pytest.mark.parametrize("label", ["Tamil\n\n", "**Tamil:**\n", "Tamil: ", "தமிழ்\n\n", "**தமிழ்:**\n", "Reply in Tamil:\n"])
+def test_the_name_of_the_language_is_not_a_heading_of_a_tamil_answer(label):
+    assert without_language_label(label + TAMIL_ANSWER, "tamil") == TAMIL_ANSWER
+
+
+@pytest.mark.parametrize("text, language", [
+    ("Tamil Nadu students ku 50% seats irukku [S1].", "thanglish"), ("Tamil medium students um apply pannalam [S1].", "thanglish"),
+    ("Thanglish la kelunga, naan badhil solren.", "thanglish"), ("Tamil\n\n- Dr. A (Tamil department) [S1]", "thanglish"),
+    ("தமிழ் வழியில் படித்தவர்களும் விண்ணப்பிக்கலாம் [S1].", "tamil"), ("தமிழ்: 35 மதிப்பெண்கள் [S1]", "tamil"),
+    ("**English**\n\nThe English department has 5 faculty members [S1].", "english"), ("Tamil: 35 marks [S1]", "english"),
+    ("Thanglish", "thanglish"), ("", "tamil"),
+])
+def test_real_sentences_and_english_answers_stay_as_they_are(text, language):
+    assert without_language_label(text, language) == text
+
+
+def test_bold_words_after_the_label_stay_bold():
+    assert without_language_label("Thanglish: **Cyber Security** pathi", "thanglish") == "**Cyber Security** pathi"
+    assert without_language_label("Thanglish\n\n**Cyber Security** pathi", "thanglish") == "**Cyber Security** pathi"
+
+
+async def test_the_answer_in_the_screenshot_has_no_thanglish_line(services):
+    llm = ScriptedLLM("Thanglish\n\nHostel-la boys and girls ku separate-ah rooms irukku [S1].")
+    result = await service(services, llm).answer("hostel pathi sollu")
+    assert result.language == "thanglish" and result.mode == "llm" and result.answer.startswith("Hostel-la boys")
+
+
+@pytest.mark.parametrize("raw", [f"Thanglish\n{NO_ANSWER_MARKER}\nIndha details enakku kidaikkala, sorry.",
+                                 f"{NO_ANSWER_MARKER}\nThanglish\nIndha details enakku kidaikkala, sorry."])
+async def test_not_found_has_no_thanglish_line_either(services, raw):
+    result = await service(services, ScriptedLLM(raw, raw)).answer("hostel pathi sollu")
+    assert result.mode == "no_answer" and "Thanglish" not in result.answer
+
+
+def test_the_note_about_the_language_has_no_sentence_to_copy():
+    for language in ("tamil", "thanglish"):
+        assert "never name the language" in REPLY_IN[language]
+    assert "call pannunga" not in REPLY_IN["thanglish"] and "doubt" not in REPLY_IN["thanglish"]

@@ -62,10 +62,10 @@ def build_context(chunks: list[RetrievedChunk], images: list[RetrievedImage]) ->
 
 REPLY_IN = {
     "english": "Reply in English.",
-    "tamil": "Reply in Tamil, written in Tamil script.",
+    "tamil": "Reply in Tamil, written in Tamil script. Start directly with the answer and never name the language.",
     "thanglish": "Reply in Thanglish: spoken Tamil written in English letters, the way people chat, keeping the usual English words "
-                 "(fees, hostel, admission, bus, apply) as they are. No Tamil script, and no full English sentences. The style, not "
-                 'the content: "Online la apply pannalam. Vera edhavadhu doubt irundha college office ku call pannunga."',
+                 "(fees, hostel, admission, bus, apply) as they are. No Tamil script, and no full English sentences. Everyday "
+                 "words such as irukku, venum, pannalam, evlo, ku and la. Start directly with the answer and never name the language.",
 }
 
 

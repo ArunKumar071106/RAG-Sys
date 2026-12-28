@@ -18,7 +18,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from rag.index.bm25 import tokenize
 from rag.llm.client import AnthropicLLM, ExtractiveAnswerer, LLMUnavailable
-from rag.llm.language import Language, LanguageHints, in_latin_letters, is_english, language_request, reply_language, sentence, written_in
+from rag.llm.language import Language, LanguageHints, in_latin_letters, is_english, language_request, reply_language, sentence, \
+    without_language_label, written_in
 from rag.llm.prompts import (ANSWER_TRANSLATE_PROMPT, CONTEXT_PROMPT, NO_ANSWER_MARKER, SYSTEM_PROMPT, TRANSLATE_PROMPT,
                              build_context, build_user_message)
 from rag.models import RetrievedChunk, RetrievedImage
@@ -392,9 +393,10 @@ class AnswerService:
         except LLMUnavailable as exc:
             log.warning("No second look for an answer: %s", exc)
             return None
-        found = not result.refused and not self._no_answer(result.text)
+        raw = without_language_label(result.text, language)
+        found = not result.refused and not self._no_answer(raw)
         log.info("Second look with %d chunks: %s", len(chunks), "answered" if found else "still no answer")
-        return (chunks, result.text) if found else None
+        return (chunks, raw) if found else None
 
     async def _answer(self, question: str, history: list[ChatTurn], language: str) -> ChatResult:
         timings: dict[str, int] = {}
@@ -432,7 +434,7 @@ class AnswerService:
                 if result.refused:
                     return ChatResult(answer=sentence("refused", language), mode="no_answer", insufficient_evidence=True,
                                       model=model, timings_ms=timings)
-                raw = result.text
+                raw = without_language_label(result.text, language)
                 if self._no_answer(raw):
                     wider = await self._second_look(question, query, history, text.chunks, images,
                                                     ANSWER_BUDGET_SECONDS - (time.perf_counter() - t0), language, counts)
@@ -463,6 +465,7 @@ class AnswerService:
         if self._no_answer(raw):
             # the model's own "not covered" sentence, when it is marked and in the answer's language
             said = raw.replace(NO_ANSWER_MARKER, "").strip() if mode == "llm" and language != "english" and NO_ANSWER_MARKER in raw else ""
+            said = without_language_label(said, language)
             if said and written_in(said) != language:
                 said = ""
             return ChatResult(answer=said or sentence("no_answer", language), mode="no_answer", insufficient_evidence=True,

@@ -142,6 +142,22 @@ def reply_language(question: str, hints: LanguageHints, earlier: list[str], unkn
     return "tamil" if hints.setting == "ta" else "english"
 
 
+# the name of the language as the first line of a reply ("**Thanglish**", "Reply in Tamil:"), or in front of its first
+# sentence ("Thanglish: ..."). In Tamil letters only on a line of its own: "தமிழ்: 35" can be the marks in Tamil.
+_LABEL_NAMES = {"tamil": (r"tamil", r"தமிழ்|தமிழில்"), "thanglish": (r"tha?nglish|tanglish|tamlish", r"தங்கிலீஷ்|தங்கிலிஷ்")}
+_LABEL_RES = {language: re.compile(
+    rf"^[\s#*_>(\[\"'`]*(?:(?:reply|answer|response|language)\s*(?:in\b|:)?\s*)?"
+    rf"(?:(?:{latin}|{tamil})[*_)\]\"'`]*\s*:?[*_)\]\"'`]*[ \t]*\n+|(?:{latin})[*_)\]\"'`]*\s*:[*_]*\s*)", re.I)
+    for language, (latin, tamil) in _LABEL_NAMES.items()}
+
+
+def without_language_label(text: str, language: str) -> str:
+    """The AI model is told "Reply in Thanglish" and sometimes writes that name above its answer. English answers
+    are left alone: there "English" can be a real heading (the department)."""
+    label = _LABEL_RES.get(language)
+    return label.sub("", text, count=1).lstrip() or text if label and label.match(text) else text
+
+
 # Arivazhai's own sentences (the rest is written by the AI model)
 SENTENCES: dict[str, dict[str, str]] = {
     "no_answer": {
