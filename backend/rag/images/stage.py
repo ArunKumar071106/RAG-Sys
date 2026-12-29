@@ -56,6 +56,17 @@ def _record_from_ref(ref: ImageRef, pages: list[str]) -> ImageRecord:
     )
 
 
+def delete_unused_files(images_dir: Path, records: list[ImageRecord]) -> int:
+    """Delete the downloaded files no image of the website uses any more (left out by the limit, or gone from it)."""
+    used = {r.local_path for r in records if r.local_path}
+    if not used:  # nothing was read (no pages, the network is down): keep what is there
+        return 0
+    unused = [p for p in images_dir.rglob("*") if p.is_file() and str(p.relative_to(images_dir)) not in used]
+    for path in unused:
+        path.unlink(missing_ok=True)
+    return len(unused)
+
+
 def run_image_stage(settings: Settings, downloader: ImageDownloader | None = None) -> list[ImageRecord]:
     settings.ensure_dirs()
     docs = list(read_jsonl(settings.documents_file, PageDocument))
@@ -64,7 +75,7 @@ def run_image_stage(settings: Settings, downloader: ImageDownloader | None = Non
     on_website = len(refs)
     refs = refs[: settings.image_max_count]
     if on_website > len(refs):
-        log.warning("Only the first %d of %d images are used (IMAGE_MAX_COUNT)", len(refs), on_website)
+        log.info("Using the first %d of %d images (IMAGE_MAX_COUNT)", len(refs), on_website)
     html_pages = sum(1 for d in docs if d.content_type == "text/html")
 
     # Reuse previous results for unchanged URLs (incremental runs).
@@ -179,6 +190,8 @@ def run_image_stage(settings: Settings, downloader: ImageDownloader | None = Non
     chunks = [build_image_chunk(r) for r in ok_records if has_searchable_evidence(r)]
     write_jsonl(settings.images_file, records)
     write_jsonl(settings.image_chunks_file, chunks)
+    if deleted := delete_unused_files(settings.images_dir, records):
+        log.info("Deleted %d image files that are not used any more", deleted)
 
     counts: dict[str, int] = {}
     for r in records:

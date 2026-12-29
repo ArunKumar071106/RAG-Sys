@@ -154,8 +154,9 @@ def test_the_email_warns_when_a_limit_left_something_out():
     assert "Warning" not in text() and "Warning" not in RefreshResult(True, now, now, report=REPORT).text()
     pages = text(pages={"used": 400})
     assert "Warning: the crawl stopped at its limit of 400 pages" in pages and "CRAWL_MAX_PAGES" in pages and "IMAGE_MAX" not in pages
+    # the image limit is a choice (the main pages' images), so it is said, not warned about
     images = text(images={"used": 1500, "on_website": 5908})
-    assert "only 1500 of the website's 5908 images" in images and "IMAGE_MAX_COUNT" in images and "CRAWL_MAX" not in images
+    assert "Warning" not in images and "of 5908 on the website" in images and "on the website" not in text()
 
 
 def test_the_pipeline_reports_the_limits_it_reached(tmp_path, monkeypatch):

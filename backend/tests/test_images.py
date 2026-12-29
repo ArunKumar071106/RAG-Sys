@@ -186,7 +186,7 @@ def test_images_over_the_limit_are_counted(tmp_path):
     from rag.utils import read_json, write_jsonl
     from tests.conftest import make_settings
 
-    assert Settings.model_fields["image_max_count"].default >= 10_000  # the website's pages use about 5,900
+    assert Settings.model_fields["image_max_count"].default == 1500  # the main pages: admission, placements, campus
     settings = make_settings(tmp_path / "data", crawl_allowed_domains=["c.example"], image_max_count=2)
     settings.ensure_dirs()
     refs = [ImageRef(url=f"https://c.example/{i}.png", source_page="https://c.example/p") for i in range(3)]
@@ -195,3 +195,42 @@ def test_images_over_the_limit_are_counted(tmp_path):
     assert len(run_image_stage(settings, downloader=dl)) == 2
     status = read_json(settings.status_file)["images"]
     assert (status["total"], status["on_website"]) == (2, 3)
+
+
+def test_files_of_images_no_longer_used_are_deleted(tmp_path):
+    """29 Dec: back to the main pages' images; the others must not stay on the disk."""
+    from rag.images.stage import run_image_stage
+    from rag.models import ImageRef, PageDocument
+    from rag.utils import read_jsonl, write_jsonl
+    from tests.conftest import make_settings
+
+    settings = make_settings(tmp_path / "data", crawl_allowed_domains=["c.example"], image_max_count=10)
+    settings.ensure_dirs()
+    colors = ["red", "green", "blue", "white"]
+    refs = [ImageRef(url=f"https://c.example/{i}.png", alt=f"photo {i}", source_page="https://c.example/p") for i in range(4)]
+    write_jsonl(settings.documents_file, [PageDocument(doc_id="p", url="https://c.example/p", title="P", content_hash="h", images=refs)])
+    calls = []
+
+    def downloader():
+        def handler(request):
+            calls.append(str(request.url))
+            size = (120 + 40 * int(str(request.url)[-5]), 100)  # different shapes, so none is a duplicate
+            return httpx.Response(200, content=png_bytes(size=size, color=colors[int(str(request.url)[-5])]))
+        return ImageDownloader(settings.images_dir, 1_000_000, 80, client=httpx.Client(transport=httpx.MockTransport(handler)), retries=0)
+
+    def files():
+        return {str(p.relative_to(settings.images_dir)) for p in settings.images_dir.rglob("*") if p.is_file()}
+
+    run_image_stage(settings, downloader=downloader())
+    assert len(files()) == 4 and len(calls) == 4
+    outside = settings.data_dir / "admin" / "files" / "notice.pdf"
+    outside.parent.mkdir(parents=True), outside.write_bytes(b"%PDF")
+
+    settings.image_max_count = 2
+    records = run_image_stage(settings, downloader=downloader())
+    assert files() == {r.local_path for r in records} and len(files()) == 2
+    assert len(calls) == 4 and outside.exists()  # the images kept are not downloaded again; nothing else is touched
+    assert len(list(read_jsonl(settings.images_file, ImageRecord))) == 2
+
+    settings.image_max_count = 10  # changed your mind: they are downloaded again
+    assert len(run_image_stage(settings, downloader=downloader())) == 4 and len(files()) == 4 and len(calls) == 6

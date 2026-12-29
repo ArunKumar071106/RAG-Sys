@@ -44,9 +44,6 @@ def _warnings(limits: dict) -> list[str]:
     if pages := limits.get("pages"):
         lines += [f"Warning: the crawl stopped at its limit of {pages['used']} pages, so some pages are missing.",
                   "Set a higher CRAWL_MAX_PAGES in the server's .env file and restart.", ""]
-    if images := limits.get("images"):
-        lines += [f"Warning: only {images['used']} of the website's {images['on_website']} images are used.",
-                  "Set a higher IMAGE_MAX_COUNT in the server's .env file and restart.", ""]
     return lines
 
 
@@ -87,6 +84,7 @@ class RefreshResult:
             images = index.get("images") or {}
             chunking = self.report.get("chunking") or {}
             limits = self.report.get("limits") or {}
+            on_website = limits.get("images", {}).get("on_website")
             lines += [
                 "The assistant now answers from the current official website.",
                 "",
@@ -96,7 +94,8 @@ class RefreshResult:
                 f"  Pages removed:         {text.get('removed_documents', '-')}",
                 *([f"  Pages chunked:         {_chunked(chunking)}"] if chunking else []),
                 f"  Text passages updated: {text.get('upserted', '-')} (removed {text.get('deleted', '-')})",
-                f"  Images:                {self.report.get('images', '-')} (updated {images.get('upserted', '-')})",
+                f"  Images:                {self.report.get('images', '-')} "
+                + (f"of {on_website} on the website " if on_website else "") + f"(updated {images.get('upserted', '-')})",
             ]
         lines += ["", f"Started {self.started_at:%d %b %Y %H:%M}, took about {self.minutes} min."]
         return "\n".join(lines)
