@@ -173,3 +173,80 @@ def test_the_pipeline_reports_the_limits_it_reached(tmp_path, monkeypatch):
 
     assert run(False, 1500) == {}
     assert run(True, 5908) == {"pages": {"used": 400}, "images": {"used": 1500, "on_website": 5908}}
+
+
+def run_until_waiting(settings, services=None):
+    """The server's schedule, from its start until it waits for the next refresh; returns when that is."""
+    from rag import refresh
+
+    planned = []
+
+    async def stop(seconds):
+        raise asyncio.CancelledError
+
+    original = refresh.next_refresh
+
+    def spy(s, last, now=None):
+        planned.append(original(s, last, now))
+        return planned[-1]
+
+    with mock.patch("rag.refresh.notify") as notify, mock.patch("rag.refresh.next_refresh", spy), mock.patch("rag.refresh.asyncio.sleep", stop):
+        try:
+            asyncio.run(refresh.scheduled_refreshes(settings, services))
+        except asyncio.CancelledError:
+            pass
+    return planned[0], notify
+
+
+def test_a_refresh_cut_off_by_a_stopped_server_is_told_once_and_not_repeated_every_night(settings):
+    """27 Dec: the server ran out of memory at the refresh's last step; no email, and the same again the next night."""
+    settings.refresh_every_days = 30
+    job = mock.Mock(state="running")
+    services = mock.Mock()
+    services.start_reindex.return_value = job
+
+    async def killed(seconds):
+        raise SystemExit  # the process is gone while the job runs
+
+    with mock.patch("rag.refresh.asyncio.sleep", killed), mock.patch("rag.refresh.notify"):
+        try:
+            asyncio.run(_refresh_in_server(settings, services))
+        except SystemExit:
+            pass
+    assert last_refresh(settings) is None  # nothing was finished
+
+    at, notify = run_until_waiting(settings)  # the server starts again
+    result = notify.call_args.args[1]
+    assert not result.ok and "FAILED" in result.subject() and "server stopped during the update" in result.text()
+    assert (at - datetime.now(TZ)).days >= 28
+    assert run_until_waiting(settings)[1].called is False  # told once
+
+
+def test_a_finished_refresh_is_not_reported_as_cut_off(settings):
+    settings.refresh_every_days = 30
+    for state, error in (("finished", ""), ("failed", "no network")):
+        services = mock.Mock()
+        services.start_reindex.return_value = mock.Mock(state=state, report=REPORT, error=error)
+        with mock.patch("rag.refresh.notify"):
+            asyncio.run(_refresh_in_server(settings, services))
+        assert run_until_waiting(settings)[1].called is False
+
+
+def test_a_refresh_that_could_not_start_changes_nothing(settings):
+    services = mock.Mock()
+    services.start_reindex.side_effect = RuntimeError("A reindex job is already running")
+    try:
+        asyncio.run(_refresh_in_server(settings, services))
+    except RuntimeError:
+        pass
+    settings.refresh_every_days = 30
+    assert run_until_waiting(settings)[1].called is False
+
+
+def test_the_last_finished_refresh_is_known_while_one_runs(settings):
+    from rag.refresh import mark_started, save_result
+
+    now = datetime.now(TZ).replace(microsecond=0)
+    save_result(settings, RefreshResult(True, now, now, report=REPORT))
+    mark_started(settings, now)
+    assert last_refresh(settings) == now

@@ -342,6 +342,7 @@ Updating keeps all data (volumes) and `.env`.
 | Admin panel: "switched off" | `ADMIN_TOKEN` empty: set it, then `docker compose up -d` |
 | Test email fails with `535` | `SMTP_PASSWORD` must be a Gmail **app password**, not the normal password |
 | `404` for `/api/images/.../file` in the logs | Harmless: images not downloaded yet; the page loads them from the official website. Fixed by the next refresh or option B. |
+| The backend restarts by itself, or a refresh stops without an email | The server ran out of memory: `sudo dmesg -T \| grep -i "killed process"` shows it. Restart the backend (`docker compose restart backend`): it finishes the search index from where it stopped. With 4 GB of RAM, run nothing else on the server |
 | A screen ending in `(END)` or `:` | It is a viewer: press `q` |
 | Upload of a file fails in the admin panel | A front proxy limits the size: allow 21 MB (section 9, Case 2) |
 

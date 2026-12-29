@@ -71,13 +71,17 @@ class FastEmbedEmbedder:
     Uses ``query_embed`` for questions, which adds BGE's retrieval instruction prefix.
     """
 
+    # texts read together: 64 long ones needed 3 to 4 GB of memory, 8 need under 1 GB and take about as long
+    BATCH = 8
+
     def __init__(self, model_name: str = "BAAI/bge-small-en-v1.5", cache_dir: str | None = None, model=None):
         if model is None:
             try:
                 from fastembed import TextEmbedding  # type: ignore
             except ImportError as exc:
                 raise MissingMLExtras("EMBEDDING_PROVIDER=fastembed needs: pip install fastembed") from exc
-            model = TextEmbedding(model_name, cache_dir=cache_dir)
+            # without its own memory reserve, ONNX Runtime gives the memory back after each batch
+            model = TextEmbedding(model_name, cache_dir=cache_dir, enable_cpu_mem_arena=False)
         self.model = model
         self.name = f"fastembed:{model_name}"
         # E5 models (intfloat/multilingual-e5-large: Tamil and ~100 languages) are trained with these markers
@@ -95,7 +99,7 @@ class FastEmbedEmbedder:
             return np.zeros((0, self.dim), dtype=np.float32)
         if self._e5:
             texts = ["passage: " + t for t in texts]
-        return self._normalise(self.model.embed(texts))
+        return self._normalise(self.model.embed(texts, batch_size=self.BATCH))
 
     def embed_query(self, text: str) -> np.ndarray:
         if self._e5:

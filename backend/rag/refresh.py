@@ -22,6 +22,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from rag.utils import read_json, write_json
+
 log = logging.getLogger(__name__)
 
 STATE_FILE = "refresh_state.json"
@@ -123,6 +125,23 @@ def save_result(settings, result: RefreshResult) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
 
 
+def mark_started(settings, started: datetime) -> None:
+    """Remember that the server's refresh is running: save_result removes the mark. The last result stays."""
+    path = state_path(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_json(path, {**read_json(path), "running_since": started.isoformat(timespec="seconds")})
+
+
+def cut_off_refresh(settings) -> RefreshResult | None:
+    """The server's refresh that began but never ended, because the server was stopped (often: out of memory)."""
+    try:
+        started = datetime.fromisoformat(read_json(state_path(settings))["running_since"])
+    except (ValueError, KeyError, TypeError):
+        return None
+    return RefreshResult(False, started, _now(), error="The server stopped during the update (often: not enough memory, see DEPLOY.md). "
+                                                       "If the website was already read, the search index is finishing by itself now.")
+
+
 def next_refresh(settings, last: datetime | None, now: datetime | None = None) -> datetime:
     """The next REFRESH_HOUR on or after `last + REFRESH_EVERY_DAYS`. Never refreshed: tonight."""
     now = now or _now()
@@ -175,6 +194,7 @@ async def _refresh_in_server(settings, services) -> RefreshResult:
     except RuntimeError as exc:  # still starting up, or an admin started a reindex by hand
         log.info("Refresh postponed: %s", exc)
         raise
+    mark_started(settings, started)
     while job.state in ("queued", "running"):
         await asyncio.sleep(30)
     ok = job.state == "finished"
@@ -186,6 +206,10 @@ async def _refresh_in_server(settings, services) -> RefreshResult:
 
 async def scheduled_refreshes(settings, services) -> None:
     """Background task of the API: refresh every REFRESH_EVERY_DAYS days while the server runs."""
+    if cut_off := cut_off_refresh(settings):
+        log.warning("The refresh of %s was cut off when the server stopped", cut_off.started_at.strftime("%d %b %Y %H:%M"))
+        save_result(settings, cut_off)
+        await asyncio.to_thread(notify, settings, cut_off)
     while True:
         at = next_refresh(settings, last_refresh(settings))
         log.info("Next website refresh: %s", at.strftime("%d %b %Y %H:%M"))

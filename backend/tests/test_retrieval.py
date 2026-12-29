@@ -282,7 +282,7 @@ def test_multilingual_e5_search_model_gets_its_markers():
         def __init__(self):
             self.seen = []
 
-        def embed(self, texts):
+        def embed(self, texts, batch_size=256):
             texts = list(texts)
             self.seen += texts
             return [[1.0, 0.0] for _ in texts]

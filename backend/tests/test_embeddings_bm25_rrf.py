@@ -69,7 +69,7 @@ def test_fastembed_wrapper_uses_query_prefix_and_normalises():
     from rag.embeddings.base import FastEmbedEmbedder
 
     class FakeModel:
-        def embed(self, texts):
+        def embed(self, texts, batch_size=256):
             return (np.array([3.0, 4.0]) for _ in texts)
 
         def query_embed(self, texts):
@@ -132,3 +132,29 @@ def test_coverage_weights_rare_terms():
     assert index.coverage("hostel college", "b") < 0.2  # only the common word matches
     assert index.coverage("moon college", "a") < 0.2  # unseen terms carry the most weight
     assert index.weighted_overlap("contact details", "Contact Us") > 0
+
+
+def test_fastembed_reads_a_few_texts_at_a_time(monkeypatch):
+    """64 long texts at once needed 3 to 4 GB, and the server stopped the refresh (28 Dec)."""
+    import sys
+    from types import SimpleNamespace
+
+    from rag.embeddings.base import FastEmbedEmbedder
+
+    made, batches = {}, []
+
+    class Model:
+        def __init__(self, model_name, cache_dir=None, **options):
+            made.update(options)
+
+        def embed(self, texts, batch_size=256):
+            batches.append(batch_size)
+            return (np.array([float(len(t)), 1.0]) for t in texts)
+
+    monkeypatch.setitem(sys.modules, "fastembed", SimpleNamespace(TextEmbedding=Model))
+    emb = FastEmbedEmbedder("BAAI/bge-small-en-v1.5")
+    assert made == {"enable_cpu_mem_arena": False}  # memory is given back after each batch
+    batches.clear()
+    vectors = emb.embed_documents(["x" * n for n in range(1, 65)])
+    assert batches and max(batches) <= 8
+    assert vectors.shape == (64, 2) and np.all(np.diff(vectors[:, 0]) > 0)  # in the order they were given
